@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "PlayerSave": {
+      "title": "Lineage 1.63 Cloud Save",
+      "description": "Per-user serialized game save document synced across PC, tablet, and phone.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "maxLength": 128
+        },
+        "stateJson": {
+          "type": "string",
+          "description": "Serialized JSON string of game state",
+          "maxLength": 250000
+        },
+        "charName": {
+          "type": "string",
+          "description": "Character display name",
+          "maxLength": 32
+        },
+        "lv": {
+          "type": "number",
+          "description": "Character level (1-99)"
+        },
+        "cls": {
+          "type": "string",
+          "description": "Character class key",
+          "maxLength": 16
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp of last cloud save"
+        }
+      },
+      "required": ["uid", "stateJson", "charName", "lv", "cls", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/saves/{userId}": {
+      "schema": "PlayerSave",
+      "description": "Private cloud save for each authenticated user, keyed by UID."
+    }
+  }
+}
