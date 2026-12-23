@@ -15,7 +15,18 @@
   <script src="/tw.min.js"></script>
   <script src="/real_assets.js?v=8"></script>
   <script src="/maps/maps_meta.js?v=2"></script>
+  <script src="/classic-navigation.js?v=1"></script>
   <style>
+    #modal-create {position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(6,7,9,.95);padding:12px}
+    #modal-create.hidden {display:none!important}
+    #modal-create > .l1-win {max-height:calc(100dvh - 24px);overflow:auto}
+
+    body.archive-rules #btn-auto, body.archive-rules #sel-pot, body.archive-rules label:has(#sel-pot),
+    body.archive-rules [data-win="win-gm"], body.archive-rules [data-qcmd],
+    body.archive-rules #map-jump, body.archive-rules #btn-boss-spawn, body.archive-rules #btn-open-sell,
+    body.archive-rules #btn-bulk-sell { display: none !important; }
+    body.archive-rules #ui-boss-prog { display:none; }
+
     * { box-sizing: border-box; user-select: none; }
     html, body {
       margin: 0; padding: 0;
@@ -906,10 +917,10 @@
             <input id="cr-name" type="text" value="데포로쥬" maxlength="12" class="w-full l1-inset px-2.5 py-1.5 text-sm text-[#f7ecd2] focus:outline-none" />
           </div>
           <div>
-            <label class="block font-bold text-amber-300 mb-1">서버 배율</label>
+            <label class="block font-bold text-amber-300 mb-1">플레이 방식</label>
             <div id="cr-pre" class="grid grid-cols-3 gap-1">
-              <button type="button" data-p="hard" class="cr-p l1-btn py-1.5">1x 정통</button>
-              <button type="button" data-p="semi" class="cr-p l1-btn l1-btn-gold py-1.5">5x 반하자</button>
+              <button type="button" data-p="archive" class="cr-p l1-btn l1-btn-gold py-1.5">고전 수동 1x</button>
+              <button type="button" data-p="semi" class="cr-p l1-btn py-1.5">5x 반하자</button>
               <button type="button" data-p="fun" class="cr-p l1-btn py-1.5">30x 놀자</button>
             </div>
           </div>
@@ -1527,6 +1538,7 @@
 
     // Authentic 1.63 Items with Real Small/Large (sDmg/lDmg) Weapon Stats!
     const ITEMS = {
+      arrow: {id:'arrow',name:'화살',type:'consumable',ammo:true,wt:0.05,price:1,icon:'➶',desc:'활 공격마다 1개 소비 (고전 수동 모드)'},
       pot_red:    { id: 'pot_red', name: '체력 회복제 (빨물)', type: 'consumable', healHp: 55, wt: 1, price: 30, icon: '🧪', desc: 'HP 55 회복' },
       pot_orange: { id: 'pot_orange', name: '고급 체력 회복제 (주홍)', type: 'consumable', healHp: 135, wt: 1.5, price: 110, icon: '🧡', desc: 'HP 135 회복' },
       pot_clear:  { id: 'pot_clear', name: '강력 체력 회복제 (맑물)', type: 'consumable', healHp: 295, wt: 2, price: 290, icon: '💧', desc: 'HP 295 회복' },
@@ -1932,7 +1944,8 @@
     Object.values(MAPS).forEach(m => { if (m.maxMobs > 0) m.maxMobs = Math.max(2, Math.round(m.maxMobs * 0.8)); });
 
     const PRESETS = {
-      hard: { label: '정통 1.63 (1x)', exp: 1, adena: 1, drop: 1, enc: 0 },
+      archive: { label: '고전 수동 (1x · 복원 중)', exp: 1, adena: 1, drop: 1, enc: 0 },
+      hard: { label: '기존 1x', exp: 1, adena: 1, drop: 1, enc: 0 },
       semi: { label: '반하자 (5x)', exp: 5, adena: 5, drop: 3, enc: 5 },
       fun:  { label: '극놀자 (30x)', exp: 30, adena: 30, drop: 10, enc: 20 }
     };
@@ -1962,6 +1975,7 @@
       const cls = CLASSES[clsKey] || CLASSES.knight;
       const pr = PRESETS[preKey] || PRESETS.semi;
       const stats = rolledStats ? { ...rolledStats } : rollDiceForClass(clsKey);
+      const classic = preKey === 'archive';
       const startHp = 95 + stats.con * 4;
       const startMp = 20 + stats.wis * 3;
       const wep = { uid: uid(), itemId: cls.starterWep, enchant: preKey === 'fun' ? 6 : 0, dmg: 0 };
@@ -1971,25 +1985,30 @@
         rates: { exp: pr.exp, adena: pr.adena, drop: pr.drop, enc: pr.enc },
         mapId: 'ti_village',
         autoHunt: false,
-        autoPotPct: 70,
-        aiEnabled: true,
+        autoPotPct: classic ? 0 : 70,
+        aiEnabled: !classic,
         killsInZone: 0,
         adenMinutes: 720, // 12:00 noon
         player: {
           name: name.trim() || '데포로쥬',
-          cls: clsKey, lv: 1, exp: 0,
+          cls: clsKey, lv: 1, exp: 0, rules: classic ? 'archive' : 'sandbox',
           hp: startHp, mp: startMp, food: 100,
-          adena: preKey === 'fun' ? 80000 : (preKey === 'semi' ? 4500 : 1000),
+          adena: classic ? 100 : (preKey === 'fun' ? 80000 : (preKey === 'semi' ? 4500 : 1000)),
           lawful: 0, statPoints: 0, stats,
           x: 19, y: 20, tx: 19, ty: 20, dir8: 4, walkPhase: 0, atkCd: 0, swingAnim: 0, swingDur: 0.36,
           buffs: { haste: 0, brave: 0, morph: 0, aura: 0, shield: 0, enwep: 0, light: 0 },
           morphId: 'none',
-          spells: [...cls.startSpells],
+          spells: classic ? (clsKey === 'wizard' ? ['sp_ebolt','sp_heal','sp_light'] : []) : [...cls.startSpells],
           spellCds: {},
-          hotSpells: [cls.startSpells[0], cls.startSpells[1] || 'sp_light'],
+          hotSpells: classic ? (clsKey === 'wizard' ? ['sp_ebolt','sp_heal'] : [null,null]) : [cls.startSpells[0], cls.startSpells[1] || 'sp_light'],
           equip: { weapon: wep, helm: null, tshirt, armor: null, cloak: null, shield: null, gloves: null, boots: null, ring: null }
         },
-        inventory: [
+        inventory: classic ? [
+          { uid: uid(), itemId: 'pot_red', qty: 5 },
+          { uid: uid(), itemId: 'food_meat', qty: 3 },
+          { uid: uid(), itemId: 'lantern', qty: 1 },
+          ...(clsKey === 'elf' ? [{ uid: uid(), itemId: 'arrow', qty: 100 }] : [])
+        ] : [
           { uid: uid(), itemId: 'pot_red', qty: 35 },
           { uid: uid(), itemId: 'pot_orange', qty: 8 },
           { uid: uid(), itemId: 'pot_blue', qty: 8 },
@@ -2013,6 +2032,27 @@
     let mobs = [], aiPlayers = [], drops = [], projectiles = [], particles = [], floats = [], ripples = [], corpses = [];
     let targetId = null, selectedRushUid = null, invFilter = 'all', shopFilter = 'consumable', topZ = 60, noticeT = null;
     let pointerDown = false, mouseX = 0, mouseY = 0;
+    let pendingInteraction = null, walkRoute = [], routeKey = '';
+    const archival = () => state?.player?.rules === 'archive';
+    const clearIntent = () => { pendingInteraction = null; walkRoute=[]; routeKey=''; };
+    function applyProfile(st) {
+      if (st.player.rules === 'archive') {
+        st.preset='archive'; st.rates={exp:1,adena:1,drop:1,enc:0};
+        st.autoHunt=false; st.autoPotPct=0; st.aiEnabled=false;
+      }
+      document.body.classList.toggle('archive-rules',st.player.rules === 'archive');
+      if(st.player.rules==='archive')document.getElementById('win-gm').classList.add('hidden');
+      document.getElementById('sel-pot').value=String(st.autoPotPct ?? 70);
+      for(const id of ['chat-inp','chat-pop-inp']) {
+        const el=document.getElementById(id);if(el)el.placeholder=st.player.rules==='archive'?'채팅 입력':'채팅 또는 GM 명령';
+      }
+    }
+    function restoreSlotProfile(st, slot) {
+      st.preset=slot.preset || (slot.player.rules==='archive'?'archive':'semi');
+      st.rates=slot.rates || {...PRESETS[st.preset]};
+      st.autoHunt=false; st.autoPotPct=slot.autoPotPct ?? 70; st.aiEnabled=slot.aiEnabled ?? true;
+      applyProfile(st);
+    }
 
     function expNeed(lv) { return Math.floor(100 * Math.pow(lv, 2.04) * (lv >= 49 ? 1.55 : (lv >= 45 ? 1.25 : 1.0))); }
     function hasMorphRing() { return state.player.equip.ring?.itemId === 'ar_rng_morph'; }
@@ -2103,6 +2143,7 @@
       return {
         mapId: MAPS[st.mapId] ? st.mapId : 'ti_village',
         killsInZone: st.killsInZone || 0,
+        preset:st.preset, rates:{...st.rates}, autoPotPct:st.autoPotPct, aiEnabled:st.aiEnabled,
         player: clone ? JSON.parse(JSON.stringify(st.player)) : st.player,
         inventory: clone ? JSON.parse(JSON.stringify(st.inventory || [])) : (st.inventory || [])
       };
@@ -2120,15 +2161,15 @@
     function sanitizePlayerSpells(pl) {
       if (!pl) return;
       const clsKey = CLASSES[pl.cls] ? pl.cls : 'knight';
-      const base = CLASSES[clsKey].startSpells || ['sp_light'];
+      const base = pl.rules === 'archive' ? [] : (CLASSES[clsKey].startSpells || ['sp_light']);
       const cleaned = Array.isArray(pl.spells)
-        ? [...new Set(pl.spells.filter(sid => canUseSpell(clsKey, SPELLS[sid])))]
+        ? [...new Set(pl.spells.filter(sid => canUseSpell(clsKey, SPELLS[sid]) && (pl.rules !== 'archive' || SPELLS[sid].tier > 0)))]
         : [...base];
       base.forEach(s => { if (!cleaned.includes(s) && canUseSpell(clsKey, SPELLS[s])) cleaned.push(s); });
       pl.spells = cleaned;
       if (!Array.isArray(pl.hotSpells)) pl.hotSpells = [cleaned[0], cleaned[1] || cleaned[0]];
       else {
-        pl.hotSpells[0] = (pl.hotSpells[0] && cleaned.includes(pl.hotSpells[0])) ? pl.hotSpells[0] : (cleaned[0] || 'sp_light');
+        pl.hotSpells[0] = (pl.hotSpells[0] && cleaned.includes(pl.hotSpells[0])) ? pl.hotSpells[0] : (cleaned[0] || (pl.rules==='archive'?null:'sp_light'));
         pl.hotSpells[1] = (pl.hotSpells[1] && cleaned.includes(pl.hotSpells[1])) ? pl.hotSpells[1] : (cleaned[1] || cleaned[0] || 'sp_light');
       }
       if (pl.morphId && pl.morphId !== 'none') {
@@ -2153,6 +2194,8 @@
           if (sl) {
             if (!MAPS[sl.mapId]) sl.mapId = 'ti_village';
             sanitizePlayerSpells(sl.player);
+            if(!sl.preset)sl.preset=p.preset||'semi';
+            if(!sl.rates)sl.rates={...p.rates};
           }
         }
         if (!p.accountSlots[p.activeSlot]) {
@@ -2258,6 +2301,7 @@
 
     function useItem(id) {
       const tpl = ITEMS[id]; if (!tpl) return false;
+      if (tpl.ammo) { chat('화살은 활로 사격할 때 소비됩니다.'); return false; }
       const p = state.player, d = getDerived(), map = MAPS[state.mapId];
 
       if (tpl.type === 'book') {
@@ -2637,6 +2681,7 @@
 
     function enterMap(mapId, sx, sy) {
       const m = MAPS[mapId]; if (!m) return;
+      applyProfile(state); clearIntent();
       state.mapId = mapId; state.killsInZone = 0;
       mobs = []; drops = []; projectiles = []; aiPlayers = []; corpses = []; targetId = null;
       sfx.setBgm(mapId);
@@ -2645,7 +2690,7 @@
       state.player.x = px; state.player.y = py;
       state.player.tx = px; state.player.ty = py;
       for (let i = 0; i < m.maxMobs; i++) spawnMob(false);
-      if (state.aiEnabled) spawnAi(mapId);
+      if (state.aiEnabled && !archival()) spawnAi(mapId);
       document.getElementById('map-jump').value = mapId;
       chat(`[지역 이동] ${m.name}에 입장했습니다.${!m.canTel ? ' (순간이동 불가 지역!)' : ''}`, 'text-amber-300 font-bold');
       save();
@@ -2744,8 +2789,8 @@
       if (!ent.passive) p.lawful = Math.min(32767, p.lawful + (ent.chaotic ? 500 : (ent.isBoss ? 180 : 12)));
       if (!ent.isBoss && !ent.passive && !ent.isAi) state.killsInZone++;
 
-      drops.push({ id: uid(), kind: 'adena', amount: adG, x: ent.x + (Math.random() - 0.5) * 0.5, y: ent.y + (Math.random() - 0.5) * 0.5, life: 45 });
-      for (const [itemId, ch] of (ent.drops || [])) {
+      if (!archival() || !ent.passive) drops.push({ id: uid(), kind: 'adena', amount: adG, x: ent.x + (Math.random() - 0.5) * 0.5, y: ent.y + (Math.random() - 0.5) * 0.5, life: 45 });
+      for (const [itemId, ch] of (archival() && ent.passive ? [] : (ent.drops || []))) {
         if (Math.random() < Math.min(0.98, ch * state.rates.drop)) {
           drops.push({ id: uid(), kind: 'item', itemId, x: ent.x + (Math.random() - 0.5) * 0.8, y: ent.y + (Math.random() - 0.5) * 0.8, life: 50 });
         }
@@ -2777,7 +2822,9 @@
     }
 
     function pickupDrop(dr) {
-      const i = drops.indexOf(dr); if (i >= 0) drops.splice(i, 1);
+      const i = drops.indexOf(dr); if (i < 0) return;
+      if (archival() && Math.hypot(dr.x-state.player.x,dr.y-state.player.y)>1.8) return;
+      drops.splice(i, 1);
       if (dr.kind === 'adena') { state.player.adena += dr.amount; sfx.coin(); spawnFloat(dr.x, dr.y - 0.3, `+${dr.amount.toLocaleString()}A`, '#facc15'); }
       else {
         const tpl = ITEMS[dr.itemId]; addItem(dr.itemId, 1, 0); sfx.coin();
@@ -2790,7 +2837,7 @@
     }
     function pickupNearest() {
       const p = state.player;
-      const near = drops.find(dr => Math.hypot(dr.x - p.x, dr.y - p.y) < 3.2);
+      const near = drops.filter(dr=>Math.hypot(dr.x-p.x,dr.y-p.y)<(archival()?1.8:3.2)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
       if (near) pickupDrop(near);
     }
 
@@ -2825,21 +2872,21 @@
       }
 
       // Authentic 1.63 Hold Left-Click to Keep Walking!
-      if (pointerDown && !dragWin && document.getElementById('modal-create').classList.contains('hidden')) {
+      if (pointerDown && !pendingInteraction && !dragWin && document.getElementById('modal-create').classList.contains('hidden')) {
         const { wx, wy } = s2w(mouseX, mouseY, p.x, p.y, window.innerWidth, window.innerHeight);
         if (!targetId) { p.tx = Math.max(2, Math.min(MAP_W - 2, wx)); p.ty = Math.max(2, Math.min(MAP_H - 2, wy)); }
       }
 
       foodT += dt;
-      if (foodT >= 9) { foodT = 0; if (!map.safe) p.food = Math.max(0, p.food - 2); if (p.food <= 25 && countItem('food_meat') > 0) useItem('food_meat'); }
+      if (foodT >= 9) { foodT = 0; if (!map.safe) p.food = Math.max(0, p.food - 2); if (!archival() && p.food <= 25 && countItem('food_meat') > 0) useItem('food_meat'); }
       regenT += dt;
-      if (regenT >= 1.0) {
+      if (regenT >= (archival()? 8 : 1.0)) {
         regenT = 0;
-        if (map.safe) { p.hp = Math.min(d.maxHp, p.hp + Math.ceil(d.maxHp * 0.14)); p.mp = Math.min(d.maxMp, p.mp + Math.ceil(d.maxMp * 0.18)); }
+        if (map.safe && !archival()) { p.hp = Math.min(d.maxHp, p.hp + Math.ceil(d.maxHp * 0.14)); p.mp = Math.min(d.maxMp, p.mp + Math.ceil(d.maxMp * 0.18)); }
         else if (p.food > 0 && d.wt.pct < 50) { p.hp = Math.min(d.maxHp, p.hp + Math.ceil(d.maxHp * 0.015)); p.mp = Math.min(d.maxMp, p.mp + Math.ceil(d.maxMp * 0.035)); }
       }
 
-      if (state.autoPotPct > 0 && (p.hp / d.maxHp) * 100 <= state.autoPotPct) {
+      if (!archival() && state.autoPotPct > 0 && (p.hp / d.maxHp) * 100 <= state.autoPotPct) {
         if (countItem('pot_clear') > 0 && d.maxHp >= 320) useItem('pot_clear');
         else if (countItem('pot_orange') > 0 && d.maxHp >= 170) useItem('pot_orange');
         else if (countItem('pot_red') > 0) useItem('pot_red');
@@ -2857,9 +2904,9 @@
       if (Math.abs(kx) > 0.08 || Math.abs(ky) > 0.08) {
         const l = Math.hypot(kx, ky);
         moveWithWalls(state.mapId, p, p.x + (kx / l) * d.moveSpd * dt, p.y + (ky / l) * d.moveSpd * dt);
-        p.tx = p.x; p.ty = p.y; p.dir8 = vecToDir8(kx, ky); targetId = null; moved = true;
+        p.tx = p.x; p.ty = p.y; p.dir8 = vecToDir8(kx, ky); targetId = null; clearIntent(); moved = true;
       } else {
-        if (state.autoHunt) {
+        if (!archival() && state.autoHunt) {
           const nearDrop = drops.find(dr => Math.hypot(dr.x - p.x, dr.y - p.y) < 5);
           if (nearDrop) { p.tx = nearDrop.x; p.ty = nearDrop.y; }
           else {
@@ -2895,8 +2942,12 @@
             if (p.atkCd <= 0) {
               p.atkCd = d.atkCd; startSwing(p, d.atkCd);
               if (d.wepKind === 'bow') {
+                if (archival() && !consumeItem('arrow')) {
+                  chat('화살이 부족합니다.', 'text-red-400'); targetId=null; p.tx=p.x; p.ty=p.y;
+                } else {
                 sfx.bow();
                 projectiles.push({ x: p.x, y: p.y, tx: locked.x, ty: locked.y, targetId: locked.id, color: '#a7f3d0', speed: 15.5, mult: 1.0, delay: 0, isArrow: true, dir8: p.dir8 });
+                }
               } else {
                 const sCol = d.wepEnc >= 9 ? '#ef4444' : (d.wepEnc >= 7 ? '#f59e0b' : (d.wepEnc >= 6 ? '#38bdf8' : (p.buffs.morph > 0 && p.morphId === 'deathknight' ? '#fb923c' : (p.buffs.morph > 0 && p.morphId === 'darkelf' ? '#c084fc' : '#f8fafc'))));
                 sfx.swing(d.wepKind || 'sword');
@@ -2906,13 +2957,33 @@
             }
           } else if (!state.autoHunt) { p.tx = locked.x; p.ty = locked.y; }
         }
-        const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy);
+        if (pendingInteraction && archival()) {
+          const obj=pendingInteraction.obj, radius=pendingInteraction.kind==='drop'?1.65:2.0;
+          if (pendingInteraction.kind==='drop' && !drops.includes(obj)) { clearIntent(); p.tx=p.x;p.ty=p.y; }
+          else if (Math.hypot(obj.x-p.x,obj.y-p.y)<=radius && hasLineOfSight(state.mapId,p.x,p.y,obj.x,obj.y)) {
+            const kind=pendingInteraction.kind; clearIntent(); p.tx=p.x;p.ty=p.y;
+            if(kind==='drop') pickupDrop(obj); else interactNpc(obj);
+            if(state.mapId!==map.id)return;
+          }
+        }
+        let destX=p.tx,destY=p.ty;
+        if (archival() && Math.hypot(p.tx-p.x,p.ty-p.y)>.14) {
+          const k=state.mapId+':'+Math.floor(p.tx)+':'+Math.floor(p.ty);
+          if (k!==routeKey) {
+            routeKey=k;
+            walkRoute=ClassicNavigation.route({x:p.x,y:p.y,tx:p.tx,ty:p.ty,size:MAP_W,blocked:(x,y)=>isWallAt(state.mapId,x,y)});
+          }
+          while(walkRoute.length && Math.hypot(walkRoute[0][0]-p.x,walkRoute[0][1]-p.y)<.18) walkRoute.shift();
+          if(walkRoute.length) [destX,destY]=walkRoute[0];
+          else if(!hasLineOfSight(state.mapId,p.x,p.y,p.tx,p.ty)){destX=p.x;destY=p.y;}
+        }
+        const dx=destX-p.x,dy=destY-p.y,dist=Math.hypot(dx,dy);
         if (dist > 0.14) {
           const step = Math.min(dist, d.moveSpd * dt);
           const ox = p.x, oy = p.y;
           moveWithWalls(state.mapId, p, p.x + (dx / dist) * step, p.y + (dy / dist) * step);
           if (Math.hypot(p.x - ox, p.y - oy) > 0.01) { p.dir8 = vecToDir8(dx, dy); moved = true; }
-          else { p.tx = p.x; p.ty = p.y; }
+          else { if(!archival()){ p.tx=p.x;p.ty=p.y; } else {routeKey='';} }
         }
       }
       p.walkPhase = moved ? (p.walkPhase + dt * 9) % 4 : 0;
@@ -2933,7 +3004,7 @@
       // Auto-pickup within reach
       for (let i = drops.length - 1; i >= 0; i--) {
         drops[i].life -= dt; if (drops[i].life <= 0) { drops.splice(i, 1); continue; }
-        if (Math.hypot(drops[i].x - p.x, drops[i].y - p.y) < 1.35) pickupDrop(drops[i]);
+        if (!archival() && Math.hypot(drops[i].x - p.x, drops[i].y - p.y) < 1.35) pickupDrop(drops[i]);
       }
 
       // Projectiles
@@ -3374,7 +3445,7 @@
           ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
           ctx.fillStyle = '#000'; ctx.fillText(npc.name, sx + 1, sy - 60);
           ctx.fillStyle = '#4ade80'; ctx.fillText(npc.name, sx, sy - 61);
-          if (npc.shout && Math.sin(now * 0.001 + npc.x) > 0.5) drawSpeech(sx, sy - 20, npc.shout);
+          if (!archival() && npc.shout && Math.sin(now * 0.001 + npc.x) > 0.5) drawSpeech(sx, sy - 20, npc.shout);
         }});
       }
       // Fallen monster death corpse animations
@@ -3590,15 +3661,16 @@
     let fEls = null;
     function getFDefs() {
       const p = state.player;
-      const sp0 = SPELLS[p.hotSpells[0]] || SPELLS.sp_heal, sp1 = SPELLS[p.hotSpells[1]] || SPELLS.sp_light;
-      const cd0 = p.spellCds[sp0.id] || 0, cd1 = p.spellCds[sp1.id] || 0;
+      const sp0 = SPELLS[p.hotSpells[0]] || (archival()?null:SPELLS.sp_heal);
+      const sp1 = SPELLS[p.hotSpells[1]] || (archival()?null:SPELLS.sp_light);
+      const spellKey=(k,sp)=>sp&&p.spells.includes(sp.id)?{k,aid:sp.id,ic:sp.icon,lbl:sp.name,cnt:(p.spellCds[sp.id]||0)>0?Math.ceil(p.spellCds[sp.id])+'s':sp.mp+'M',fn:()=>castSpell(sp.id)}:{k,aid:'',ic:'',lbl:'비어 있음',cnt:'',fn:()=>{}};
       return [
         { k: 'F5', aid: 'pot_red', ic: '🧪', lbl: '빨물', cnt: countItem('pot_red'), fn: () => useItem('pot_red') },
         { k: 'F6', aid: countItem('pot_clear') > 0 ? 'pot_clear' : 'pot_orange', ic: '🧡', lbl: '주홍', cnt: countItem('pot_clear') || countItem('pot_orange'), fn: () => countItem('pot_clear') > 0 ? useItem('pot_clear') : useItem('pot_orange') },
         { k: 'F7', aid: 'pot_green', ic: '💚', lbl: '초물', cnt: countItem('pot_green'), fn: () => useItem('pot_green') },
         { k: 'F8', aid: 'pot_brave', ic: '🔥', lbl: '용기', cnt: countItem('pot_brave'), fn: () => useItem('pot_brave') },
-        { k: 'F9', aid: sp0.id, ic: sp0.icon, lbl: sp0.name, cnt: cd0 > 0 ? `${Math.ceil(cd0)}s` : `${sp0.mp}M`, fn: () => castSpell(sp0.id) },
-        { k: 'F10', aid: sp1.id, ic: sp1.icon, lbl: sp1.name, cnt: cd1 > 0 ? `${Math.ceil(cd1)}s` : `${sp1.mp}M`, fn: () => castSpell(sp1.id) },
+        spellKey('F9',sp0),
+        spellKey('F10',sp1),
         { k: 'F11', aid: 'scr_tel', ic: '🌀', lbl: '순간', cnt: countItem('scr_tel'), fn: () => useItem('scr_tel') },
         { k: 'F12', aid: 'scr_ret', ic: '🏠', lbl: '귀환', cnt: countItem('scr_ret'), fn: () => useItem('scr_ret') }
       ];
@@ -3692,6 +3764,7 @@
     }
 
     function openWin(id) {
+      if(archival() && id==='win-gm')return;
       const w = document.getElementById(id); if (!w) return;
       w.classList.remove('hidden');
       w.style.zIndex = ++topZ;
@@ -3737,6 +3810,7 @@
       state.mapId = MAPS[target.mapId] ? target.mapId : 'ti_village';
       state.killsInZone = target.killsInZone || 0;
       state.player = JSON.parse(JSON.stringify(target.player));
+      restoreSlotProfile(state,target);
       state.inventory = JSON.parse(JSON.stringify(target.inventory || []));
       state.autoHunt = false;
       const ab = document.getElementById('btn-auto');
@@ -3767,6 +3841,7 @@
         state.mapId = MAPS[nextSl.mapId] ? nextSl.mapId : 'ti_village';
         state.killsInZone = nextSl.killsInZone || 0;
         state.player = JSON.parse(JSON.stringify(nextSl.player));
+        restoreSlotProfile(state,nextSl);
         state.inventory = JSON.parse(JSON.stringify(nextSl.inventory || []));
         enterMap(state.mapId, state.player.x, state.player.y);
         applyClsSkin(state.player.cls);
@@ -4069,6 +4144,7 @@
     // =========================================================================
     function execChat(raw) {
       const t = raw.trim(); if (!t) return;
+      if(archival() && t.startsWith('.')) {chat('고전 수동 모드에서는 GM 명령을 사용하지 않습니다.');return;}
       if (!t.startsWith('.')) { chat(`<span class="text-sky-300">${state.player.name}:</span> ${t}`); return; }
       const [cmd, arg] = t.split(/\s+/), c = cmd.toLowerCase();
       if (c === '.도움말' || c === '.help') chat('[GM] .아데나 · .레벨 52 · .6검4셋 · .변신 · .축데이 · .축젤 · .소환 · .피케이 · .배표 · .힐', 'text-sky-300');
@@ -4129,9 +4205,12 @@
 
     function interactNpc(n) {
       const p = state.player;
+      if (archival() && (Math.hypot(n.x-p.x,n.y-p.y)>2.2 || !hasLineOfSight(state.mapId,p.x,p.y,n.x,n.y))) {
+        targetId=null;pendingInteraction={kind:'npc',obj:n};p.tx=n.x;p.ty=n.y;pointerDown=false;routeKey='';return;
+      }
       if (n.role === 'shop') openWin('win-shop');
       else if (n.role === 'ware') openWin('win-ware');
-      else if (n.role === 'heal') { const d = getDerived(); p.hp = d.maxHp; p.mp = d.maxMp; p.food = 100; p.buffs.haste = 300; sfx.pot(); spawnParticles(p.x, p.y, '#4ade80', 16); chat('[여관] 체력·마나 회복 및 헤이스트 적용!', 'text-emerald-400 font-bold'); }
+      else if (n.role === 'heal') { if(archival()){chat('휴식하세요. 체력과 마력은 서서히 회복됩니다.');return;} const d = getDerived(); p.hp = d.maxHp; p.mp = d.maxMp; p.food = 100; p.buffs.haste = 300; sfx.pot(); spawnParticles(p.x, p.y, '#4ade80', 16); chat('[여관] 체력·마나 회복 및 헤이스트 적용!', 'text-emerald-400 font-bold'); }
       else if (n.role === 'ferry') {
         if (consumeItem('boat_ticket', 1)) {
           sfx.horn(); banner(`⛵ 정기선 출항! ${MAPS[n.to].name}(으)로 이동합니다!`);
@@ -4160,17 +4239,22 @@
         }
       }
 
+      // In the historical-control profile, select a ground drop and walk to it.
+      if (archival()) {
+        const hitDrop=drops.map(dr=>{const ps=w2s(dr.x,dr.y,p.x,p.y,vw,vh);return {dr,dist:Math.hypot(mouseX-ps.sx,mouseY-(ps.sy-8))};}).filter(o=>o.dist<24).sort((a,b)=>a.dist-b.dist)[0];
+        if(hitDrop){pointerDown=false;targetId=null;clearIntent();pendingInteraction={kind:'drop',obj:hitDrop.dr};p.tx=hitDrop.dr.x;p.ty=hitDrop.dr.y;return;}
+      }
       // 2) Click/Tap Mob or PKer (generous 54px touch hitbox)
       let hit = null, best = isTouchTap ? 56 : 40;
       for (const m of [...mobs, ...aiPlayers.filter(a => a.chaotic)]) {
         const pos = w2s(m.x, m.y, p.x, p.y, vw, vh), dist = Math.hypot(mouseX - pos.sx, mouseY - (pos.sy - 22));
         if (dist < best) { best = dist; hit = m; }
       }
-      if (hit) { targetId = hit.id; p.tx = hit.x; p.ty = hit.y; ripples.push({ x: hit.x, y: hit.y, life: 1.0 }); return; }
+      if (hit) { clearIntent(); targetId = hit.id; p.tx = hit.x; p.ty = hit.y; ripples.push({ x: hit.x, y: hit.y, life: 1.0 }); return; }
 
       // 3) Walk to tile
       const { wx, wy } = s2w(mouseX, mouseY, p.x, p.y, vw, vh);
-      targetId = null; p.tx = Math.max(2, Math.min(MAP_W - 2, wx)); p.ty = Math.max(2, Math.min(MAP_H - 2, wy));
+      clearIntent(); targetId = null; p.tx = Math.max(2, Math.min(MAP_W - 2, wx)); p.ty = Math.max(2, Math.min(MAP_H - 2, wy));
       ripples.push({ x: p.tx, y: p.ty, life: 1.0 });
     });
 
@@ -4281,7 +4365,7 @@
       if (!state) return;
       const p = state.player, map = MAPS[state.mapId];
       // 1) Pick up nearby drop first
-      const nearDrop = drops.find(dr => Math.hypot(dr.x - p.x, dr.y - p.y) < 3.6);
+      const nearDrop = drops.find(dr => Math.hypot(dr.x - p.x, dr.y - p.y) < (archival()?1.8:3.6));
       if (nearDrop) { pickupDrop(nearDrop); return; }
       // 2) Otherwise talk to nearest NPC within 4.5 tiles!
       if (map.npcs.length) {
@@ -4313,6 +4397,7 @@
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
     function toggleAuto() {
+      if(archival())return;
       state.autoHunt = !state.autoHunt;
       const b = document.getElementById('btn-auto');
       b.textContent = state.autoHunt ? '자동사냥: ON' : '자동사냥: OFF';
@@ -4320,7 +4405,7 @@
       save();
     }
     document.getElementById('btn-auto').addEventListener('click', toggleAuto);
-    document.getElementById('sel-pot').addEventListener('change', (e) => { state.autoPotPct = parseInt(e.target.value, 10) || 0; save(); });
+    document.getElementById('sel-pot').addEventListener('change', (e) => { state.autoPotPct = archival()?0:(parseInt(e.target.value, 10) || 0); save(); });
     document.getElementById('btn-pickup').addEventListener('click', pickupNearest);
     function syncAudioBtns() {
       const b1 = document.getElementById('btn-sfx'), b2 = document.getElementById('btn-sfx-win'), b3 = document.getElementById('btn-bgm-win');
@@ -4347,7 +4432,7 @@
     });
     document.getElementById('btn-rotate-fs')?.addEventListener('click', lockLandscapeFullscreen);
     window.addEventListener('orientationchange', () => setTimeout(resize, 150));
-    document.getElementById('btn-boss-spawn').addEventListener('click', () => spawnMob(true));
+    document.getElementById('btn-boss-spawn').addEventListener('click', () => {if(!archival())spawnMob(true);});
     document.getElementById('btn-fix-wep').addEventListener('click', () => useItem('whetstone'));
     document.getElementById('chat-bar').addEventListener('submit', (e) => { e.preventDefault(); const inp = document.getElementById('chat-inp'); execChat(inp.value); inp.value = ''; inp.blur(); });
     document.getElementById('chat-pop-bar').addEventListener('submit', (e) => { e.preventDefault(); const inp = document.getElementById('chat-pop-inp'); execChat(inp.value); inp.value = ''; inp.blur(); });
@@ -4355,7 +4440,7 @@
 
     const jumpSel = document.getElementById('map-jump');
     Object.values(MAPS).forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; jumpSel.appendChild(o); });
-    jumpSel.addEventListener('change', (e) => enterMap(e.target.value));
+    jumpSel.addEventListener('change', (e) => {if(!archival())enterMap(e.target.value);else jumpSel.value=state.mapId;});
 
     document.querySelectorAll('#inv-flt-bar button').forEach(b => b.addEventListener('click', () => {
       invFilter = b.dataset.f;
@@ -4384,19 +4469,19 @@
     document.getElementById('btn-rc').addEventListener('click', () => doRush('curse'));
 
     document.querySelectorAll('[data-pre]').forEach(b => b.addEventListener('click', () => {
-      const pr = PRESETS[b.dataset.pre]; if (!pr) return;
+      if(archival())return;const pr = PRESETS[b.dataset.pre]; if (!pr) return;
       state.preset = b.dataset.pre; state.rates = { exp: pr.exp, adena: pr.adena, drop: pr.drop, enc: pr.enc };
       chat(`[GM] '${pr.label}' 적용`, 'text-amber-300 font-bold'); refreshWindows(); save();
     }));
     [['exp', 'g-exp'], ['adena', 'g-ade'], ['drop', 'g-drp'], ['enc', 'g-enc']].forEach(([k, id]) => {
-      document.getElementById(id).addEventListener('input', (e) => { state.rates[k] = parseInt(e.target.value, 10); renderGmWin(); save(); });
+      document.getElementById(id).addEventListener('input', (e) => { if(archival())return;state.rates[k] = parseInt(e.target.value, 10); renderGmWin(); save(); });
     });
-    document.getElementById('gm-ai-btn').addEventListener('click', () => { state.aiEnabled = !state.aiEnabled; if (!state.aiEnabled) aiPlayers = []; else spawnAi(state.mapId); renderGmWin(); save(); });
+    document.getElementById('gm-ai-btn').addEventListener('click', () => { if(archival())return;state.aiEnabled = !state.aiEnabled; if (!state.aiEnabled) aiPlayers = []; else spawnAi(state.mapId); renderGmWin(); save(); });
     document.getElementById('gm-64').addEventListener('click', () => execChat('.6검4셋'));
     document.getElementById('gm-52').addEventListener('click', () => { execChat('.레벨 52'); execChat('.변신'); });
     document.getElementById('gm-gold').addEventListener('click', () => execChat('.아데나 100000'));
     document.getElementById('gm-scr').addEventListener('click', () => { execChat('.축데이 10'); execChat('.축젤 10'); });
-    document.getElementById('gm-magic').addEventListener('click', () => { Object.keys(SPELLS).forEach(s => { if (canUseSpell(state.player.cls, SPELLS[s]) && !state.player.spells.includes(s)) state.player.spells.push(s); }); sfx.lvl(); chat(`[GM] ${CLASSES[state.player.cls].name} 전용 마법 습득 완료!`, 'text-sky-300 font-bold'); refreshWindows(); save(); });
+    document.getElementById('gm-magic').addEventListener('click', () => { if(archival())return;Object.keys(SPELLS).forEach(s => { if (canUseSpell(state.player.cls, SPELLS[s]) && !state.player.spells.includes(s)) state.player.spells.push(s); }); sfx.lvl(); chat(`[GM] ${CLASSES[state.player.cls].name} 전용 마법 습득 완료!`, 'text-sky-300 font-bold'); refreshWindows(); save(); });
     document.getElementById('gm-pk').addEventListener('click', () => execChat('.힐'));
     document.getElementById('gm-save-exp').addEventListener('click', () => {
       if (!state) return;
@@ -4432,7 +4517,7 @@
         if (!parsed) throw new Error('올바른 리니지 1.63 세이브 코드가 아닙니다.');
         state = parsed;
         enterMap(state.mapId || 'ti_village', state.player.x || 19, state.player.y || 20);
-        document.getElementById('sel-pot').value = String(state.autoPotPct || 70);
+        document.getElementById('sel-pot').value = String(state.autoPotPct ?? 70);
         updateHud(); refreshWindows(); save(); sfx.lvl();
         msg.textContent = `✅ '${state.player.name}' (Lv.${state.player.lv}) 복원 완료!`;
         banner(`💾 ${state.player.name} (Lv.${state.player.lv}) 세이브 복원 완료!`);
@@ -4440,7 +4525,7 @@
     });
 
     // ================= AUTHENTIC 1.63 DICE CHARACTER CREATION =================
-    let crCls = 'knight', crPre = 'semi', crRolled = rollDiceForClass('knight');
+    let crCls = 'knight', crPre = 'archive', crRolled = rollDiceForClass('knight');
     function renderDice() {
       document.getElementById('dice-tip').textContent = CLASSES[crCls].tip;
       const box = document.getElementById('dice-stats'); box.innerHTML = '';
@@ -4493,6 +4578,7 @@
         state.mapId = 'ti_village';
         state.killsInZone = 0;
         state.player = fresh.player;
+        state.preset=fresh.preset; state.rates=fresh.rates; state.autoPotPct=fresh.autoPotPct; state.aiEnabled=fresh.aiEnabled; state.autoHunt=false;
         state.inventory = fresh.inventory;
         // Keep shared state.warehouse & other 2 slots untouched!
         syncActiveSlot(state);
@@ -4529,7 +4615,7 @@
       updateHud();
       chat(`저장된 1.63 캐릭터 [슬롯 ${(state.activeSlot || 0) + 1}] '${state.player.name}' (Lv.${state.player.lv}) 접속 완료.`, 'text-sky-300');
     } else {
-      state = normalizeAccountState(createState('데포로쥬', 'knight', 'semi', crRolled));
+      state = normalizeAccountState(createState('데포로쥬', 'knight', 'archive', crRolled));
       enterMap('ti_village', 19, 20);
       updateHud();
       openCreate(false);
@@ -4552,7 +4638,7 @@
         document.getElementById('modal-create')?.classList.add('hidden');
         aiPlayers = [];
         enterMap(state.mapId || 'ti_village', state.player.x || 19, state.player.y || 20);
-        document.getElementById('sel-pot').value = String(state.autoPotPct || 70);
+        document.getElementById('sel-pot').value = String(state.autoPotPct ?? 70);
         const ab = document.getElementById('btn-auto');
         if (ab) {
           ab.textContent = state.autoHunt ? '자동사냥: ON' : '자동사냥: OFF';
