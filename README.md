@@ -13,7 +13,7 @@
 - **클래스 밸런스 & 고전 규칙**
   - 벽 통과 공격·시전·인식·투사체 차단 (`hasLineOfSight`)
   - 클래스별 전용 마법 제한 (기사 · 요정 · 마법사 · 군주)
-  - 52레벨 클래스별 변신 분리: 기사·마법사·군주 → 데스나이트 / 요정 → 다크엘프 (`3151`)
+  - 52레벨 클래스별 변신 분리: 기사·마법사·군주 → 데스나이트 / 요정 → 다크엘프 (현 아틀라스 `3151`은 원본 외형 검증 중)
   - 본던 7층 데스나이트 사망 후 4~6시간, 사던 4층 흑기사대장 사망 후 2~4시간 랜덤 리젠 (독립 저장 및 HUD 카운트다운); 그 외 기존 보스 4시간
   - 본던·사던은 첨부 지정 스폰 테이블 적용; 다른 일반몹은 기존 실제 스폰 수 대비 절반, 물약 드랍률 10% 수준 조정, 레벨별 아데나(기본 50~100A / 고레벨 150~250A)
   - 고전 1.63 드랍 테이블 (오크·고블린·코볼트=아데나만, 해골=아데나+빨물만, 스파토이=청동 판금 갑옷, 구울·웅골·버그·킹버그 이상=젤/데이)
@@ -27,13 +27,17 @@
 
 [본던·사던 몬스터 데이터, 이동 주문서 및 보스 재생성 규칙](docs/GLUDIO_DUNGEON.md)을 참고하세요. 현재 게임은 솔로 플레이입니다.
 
+## 5인 친구 온라인 월드
+
+기존 솔로와 분리된 서버 권위 온라인 모드를 제공하며 기본은 비활성입니다. [Google Cloud 활성화 및 교환 사용법](docs/ONLINE_5_PLAYERS.md)을 확인하세요.
+
 ## 구조
 - `server.mjs` — Node.js 정적 서버 (Cloud Run 배포용, MIME 타입 지원)
 - `public/index.html` — 메인 게임 클라이언트 및 UI
 - `public/real_assets.js` — 추출된 스프라이트/아이콘/타일/UI 아틀라스 (`?v=8`)
 - `public/maps/` — 실사 맵 WebP 17종 및 충돌 메타데이터 (`maps_meta.js`)
 - `public/sfx/`, `public/bgm/` — 효과음 52종 및 배경음 4종
-- `public/sw.js` — PWA 서비스 워커 (`lineage163-shell-v10`)
+- `public/sw.js` — PWA 서비스 워커 (`lineage163-shell-v11`)
 - `scripts/build_real_assets.py`, `scripts/build_real_maps.py` — 클라이언트 `.pak`/`.idx` 추출 빌드 스크립트
 - `firestore.rules`, `firebase-applet-config.json` — Firebase 보안 규칙 및 웹 설정
 

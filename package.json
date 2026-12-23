@@ -4,9 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "build:online": "node scripts/build-online-catalog.mjs",
+    "test": "node --test tests/*.test.*"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "ws": "^8.23.4"
   }
 }

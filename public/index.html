@@ -494,6 +494,7 @@
     <div id="top-left-bar" class="flex flex-col gap-1">
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <span id="ui-map-name" class="font-bold text-amber-300 text-sm">말하는 섬 마을</span>
+        <a href="/online" class="l1-btn l1-btn-gold px-2 py-0.5">온라인 (5인)</a>
         <span id="ui-coords" class="font-mono text-stone-300">32580, 32931</span>
         <span id="ui-zone-badge" class="px-1.5 py-0.5 rounded-sm bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-bold">Safety Zone</span>
         <span id="ui-clock" class="font-mono text-amber-200">☀ 낮 12:00</span>
@@ -622,7 +623,6 @@
         <button class="l1-btn" data-win="win-stat" title="상태/변신 (Ctrl+A / C)">상태</button>
         <button class="l1-btn l1-btn-gold" data-win="win-inv" title="아이템창/장비 (Tab / I)">가방</button>
         <button class="l1-btn" data-win="win-magic" title="마법창 (Ctrl+S / M)">마법</button>
-        <button class="l1-btn l1-btn-blue" data-win="win-rush" title="데이/젤 러쉬">러쉬</button>
         <button id="btn-toggle-map" class="l1-btn" data-toggle-map title="미니맵 켜기/끄기">지도</button>
         <button id="btn-open-chars" class="l1-btn" data-win="win-chars" title="계정 캐릭터 선택/생성 (최대 3캐릭 · 창고 공유)">캐릭</button>
         <button id="btn-cloud-auth" class="l1-btn l1-btn-blue" title="Google 로그인 · 폰/태블릿/PC 실시간 이어하기">로그인</button>
@@ -668,6 +668,7 @@
             <button id="btn-bulk-sell" class="l1-btn px-2 py-0.5 text-amber-300">하급정리</button>
           </div>
         </div>
+        <div id="enchant-prompt" class="hidden l1-inset p-2 flex justify-between gap-2 items-center"><span id="enchant-text" class="text-amber-300"></span><button id="enchant-cancel" class="l1-btn">취소</button></div>
         <div id="bag-items" class="l1-inset p-1.5 space-y-1 max-h-[290px] overflow-y-auto scroll-thin"></div>
       </div>
     </div>
@@ -707,34 +708,6 @@
         </div>
         <div id="morph-grid" class="grid grid-cols-2 gap-1.5"></div>
       </div>
-    </div>
-  </div>
-
-  <!-- RUSH WINDOW -->
-  <div id="win-rush" class="l1-win l1-frame hidden" style="width:390px; max-width:95vw; left:260px; top:80px; z-index:53;">
-    <div class="l1-win-head" data-drag="win-rush">
-      <span>✨ 데이 / 젤 인챈트 러쉬</span>
-      <button class="l1-btn px-1.5 py-0" data-close="win-rush">✕</button>
-    </div>
-    <div id="rush-body" class="p-2.5 space-y-2 max-h-[64vh] overflow-y-auto scroll-thin">
-      <div class="grid grid-cols-3 gap-1 font-mono">
-        <div class="l1-inset px-2 py-1 flex justify-between"><span>데이</span><strong id="rc-dai" class="text-sky-400">0</strong></div>
-        <div class="l1-inset px-2 py-1 flex justify-between"><span class="text-amber-400">축데이</span><strong id="rc-bdai" class="text-amber-300">0</strong></div>
-        <div class="l1-inset px-2 py-1 flex justify-between"><span class="text-red-400">저주데이</span><strong id="rc-cdai" class="text-red-400">0</strong></div>
-        <div class="l1-inset px-2 py-1 flex justify-between"><span>젤</span><strong id="rc-zel" class="text-emerald-400">0</strong></div>
-        <div class="l1-inset px-2 py-1 flex justify-between"><span class="text-amber-400">축젤</span><strong id="rc-bzel" class="text-amber-300">0</strong></div>
-        <div class="l1-inset px-2 py-1 flex justify-between"><span class="text-red-400">저주젤</span><strong id="rc-czel" class="text-red-400">0</strong></div>
-      </div>
-      <div id="rush-stage" class="l1-inset p-3 text-center space-y-1">
-        <div class="text-stone-400">아래에서 강화할 장비를 선택하세요</div>
-      </div>
-      <div class="grid grid-cols-3 gap-1.5">
-        <button id="btn-rn" disabled class="l1-btn l1-btn-blue py-1.5">일반</button>
-        <button id="btn-rb" disabled class="l1-btn l1-btn-gold py-1.5">축복 (+1~3)</button>
-        <button id="btn-rc" disabled class="l1-btn l1-btn-red py-1.5">저주 (-1)</button>
-      </div>
-      <div id="rush-msg" class="text-center font-bold min-h-[18px]"></div>
-      <div id="rush-cands" class="space-y-1 max-h-[190px] overflow-y-auto scroll-thin"></div>
     </div>
   </div>
 
@@ -1974,7 +1947,7 @@
 
     let state = null;
     let mobs = [], aiPlayers = [], drops = [], projectiles = [], particles = [], floats = [], ripples = [], corpses = [];
-    let targetId = null, selectedRushUid = null, invFilter = 'all', shopFilter = 'consumable', topZ = 60, noticeT = null;
+    let targetId = null, pendingEnchant = null, invFilter = 'all', shopFilter = 'consumable', topZ = 60, noticeT = null;
     let pointerDown = false, mouseX = 0, mouseY = 0;
     let pendingInteraction = null, walkRoute = [], routeKey = '';
     const archival = () => state?.player?.rules === 'archive';
@@ -2252,6 +2225,7 @@
 
     function useItem(id) {
       const tpl = ITEMS[id]; if (!tpl) return false;
+      if(tpl.scrollType) return beginEnchant(id);
       if(tpl.type==='material'){chat('제작 재료입니다. 상점 판매 또는 창고 보관이 가능합니다.');return false;}
       if (tpl.ammo) { chat('화살은 활로 사격할 때 소비됩니다.'); return false; }
       const p = state.player, d = getDerived(), map = MAPS[state.mapId];
@@ -2428,36 +2402,42 @@
       if (enc < safe) return 100;
       return Math.min(95, Math.max(10, (tpl.slot === 'weapon' ? 38 : 35) - (enc - safe) * 9) + (state.rates.enc || 0));
     }
-    function doRush(mode) {
-      const f = findEquip(selectedRushUid); if (!f) return;
-      const inst = f.inst, tpl = ITEMS[inst.itemId], isW = tpl.slot === 'weapon';
-      const sid = mode === 'norm' ? (isW ? 'scr_dai' : 'scr_zel') : (mode === 'bless' ? (isW ? 'scr_bdai' : 'scr_bzel') : (isW ? 'scr_cdai' : 'scr_czel'));
-      if (!consumeItem(sid, 1)) { chat('주문서가 부족합니다.', 'text-red-400'); return; }
-      const body = document.getElementById('rush-body'), msg = document.getElementById('rush-msg');
-      body.classList.remove('rush-ok-anim', 'rush-ng-anim'); void body.offsetWidth;
-
-      if (mode === 'curse') {
-        inst.enchant = Math.max(0, (inst.enchant || 0) - 1); sfx.pot(); body.classList.add('rush-ok-anim');
-        msg.className = 'text-center font-bold text-red-400'; msg.textContent = `저주 적용: ${fmtItem(inst)}`;
-        chat(`(${fmtItem(inst)})이(가) 붉게 빛나며 강화 수치가 1 내려갔습니다.`, 'text-red-400');
-        refreshWindows(); save(); return;
+    function enchantEligible(sid,inst){
+      const tpl=ITEMS[inst?.itemId],sc=ITEMS[sid];
+      return !!(tpl?.type==='equip'&&sc?.scrollType&&((tpl.slot==='weapon')===sc.scrollType.endsWith('dai'))&&(!sc.cursed||(inst.enchant||0)>0));
+    }
+    function setInventoryFilter(f){
+      invFilter=f;
+      document.querySelectorAll('#inv-flt-bar button').forEach(x=>x.className=x.dataset.f===f?'l1-btn l1-btn-gold px-2 py-0.5':'l1-btn px-2 py-0.5');
+    }
+    function beginEnchant(sid){
+      if(!countItem(sid)){chat('주문서가 부족합니다.','text-red-400');return false;}
+      pendingEnchant={sid,player:state.player,previous:pendingEnchant?.previous||invFilter};
+      setInventoryFilter('equip');openWin('win-inv');return true;
+    }
+    function cancelEnchant(refresh=false){
+      if(!pendingEnchant)return;
+      const previous=pendingEnchant.previous;pendingEnchant=null;setInventoryFilter(previous||'all');
+      if(refresh)renderInvWin();
+    }
+    function applyEnchant(u){
+      const pending=pendingEnchant;if(!pending||pending.player!==state.player){cancelEnchant(true);return false;}
+      const f=findEquip(u);if(!f||!enchantEligible(pending.sid,f.inst)){chat('이 주문서로 강화할 수 없는 장비입니다.','text-red-400');return false;}
+      const inst=f.inst,tpl=ITEMS[inst.itemId],sc=ITEMS[pending.sid];
+      if(!consumeItem(pending.sid,1)){cancelEnchant(true);chat('주문서가 부족합니다.','text-red-400');return false;}
+      cancelEnchant();
+      const before=fmtItem(inst),isW=tpl.slot==='weapon';
+      if(sc.cursed){inst.enchant=Math.max(0,(inst.enchant||0)-1);sfx.pot();chat(before+' → '+fmtItem(inst),'text-red-400');}
+      else if(Math.random()*100<encRate(inst)){
+        let step=1;
+        if(sc.blessed){const r=Math.random(),n=inst.enchant||0;step=n<=2?(r<.25?3:r<.72?2:1):n<=5?(r<.45?2:1):(r<.22?2:1);}
+        inst.enchant=(inst.enchant||0)+step;sfx.rushOk();chat(before+' → '+fmtItem(inst)+' 강화 성공!','text-sky-300 font-bold');
+        if((isW&&inst.enchant>=7)||(!isW&&inst.enchant>=6))banner('[전체 알림] '+state.player.name+'님이 '+fmtItem(inst)+' 강화 성공!');
+      }else{
+        if(f.loc==='equip')state.player.equip[f.slot]=null;else{const index=state.inventory.findIndex(i=>i.uid===u);if(index>=0)state.inventory.splice(index,1);}
+        sfx.rushNg();chat(before+'이(가) 증발합니다.','text-red-400 font-bold');banner(before+' 증발');
       }
-      if (Math.random() * 100 < encRate(inst)) {
-        let step = 1;
-        if (mode === 'bless') { const r = Math.random(); step = (inst.enchant || 0) <= 2 ? (r < 0.25 ? 3 : (r < 0.72 ? 2 : 1)) : ((inst.enchant || 0) <= 5 ? (r < 0.45 ? 2 : 1) : (r < 0.22 ? 2 : 1)); }
-        const before = fmtItem(inst); inst.enchant = (inst.enchant || 0) + step; sfx.rushOk(); body.classList.add('rush-ok-anim');
-        msg.className = 'text-center font-bold text-sky-400'; msg.textContent = `✨ 성공! ${fmtItem(inst)} (+${step})`;
-        chat(step >= 2 ? `(${before})이(가) 잠시동안 강렬하게 파랗게 빛납니다! → ${fmtItem(inst)}` : `(${before})이(가) 한순간 파랗게 빛납니다. → ${fmtItem(inst)}`, 'text-sky-300 font-bold');
-        if ((isW && inst.enchant >= 7) || (!isW && inst.enchant >= 6)) banner(`[전체 알림] ${state.player.name}님이 ${fmtItem(inst)} 강화 성공!`);
-      } else {
-        const lost = fmtItem(inst);
-        if (f.loc === 'equip') state.player.equip[f.slot] = null; else state.inventory.splice(f.idx, 1);
-        selectedRushUid = null; sfx.rushNg(); body.classList.add('rush-ng-anim');
-        msg.className = 'text-center font-bold text-red-400'; msg.textContent = `💥 증발... ${lost}`;
-        chat(`(${lost})이(가) 강렬한 파란빛을 발하며 증발합니다...`, 'text-red-400 font-bold');
-        banner(`💥 ${lost} 증발...`);
-      }
-      refreshWindows(); save();
+      refreshWindows();save();return true;
     }
 
     // =========================================================================
@@ -2655,6 +2635,7 @@
       if (state.mapId!==mapId && reason!=='scroll' && reason!=='death') return false;
       // A saved character may restore its existing map; only scroll consumption can move a living character.
 
+      cancelEnchant();
       if (reason==='scroll'||reason==='death') rememberDungeonBoss();
       applyProfile(state); clearIntent();
       state.mapId = mapId; state.killsInZone = 0;
@@ -3793,13 +3774,12 @@
         w.style.top = Math.max(46, Math.min(58, window.innerHeight - rect.height - 130)) + 'px';
       }
     }
-    function toggleWin(id) { const w = document.getElementById(id); if (!w) return; if (w.classList.contains('hidden')) { openWin(id); if (id === 'win-inv') sfx.invOpen(); } else w.classList.add('hidden'); }
-    function refreshWindows() { ['win-inv', 'win-magic', 'win-stat', 'win-rush', 'win-shop', 'win-ware', 'win-gm', 'win-chars'].forEach(id => { if (!document.getElementById(id)?.classList.contains('hidden')) refreshWin(id); }); }
+    function toggleWin(id) { const w = document.getElementById(id); if (!w) return; if (w.classList.contains('hidden')) { openWin(id); if (id === 'win-inv') sfx.invOpen(); } else {if(id==='win-inv')cancelEnchant();w.classList.add('hidden');} }
+    function refreshWindows() { ['win-inv', 'win-magic', 'win-stat',  'win-shop', 'win-ware', 'win-gm', 'win-chars'].forEach(id => { if (!document.getElementById(id)?.classList.contains('hidden')) refreshWin(id); }); }
     function refreshWin(id) {
       if (id === 'win-inv') renderInvWin();
       else if (id === 'win-magic') renderMagicWin();
       else if (id === 'win-stat') renderStatWin();
-      else if (id === 'win-rush') renderRushWin();
       else if (id === 'win-shop') renderShopWin();
       else if (id === 'win-ware') renderWareWin();
       else if (id === 'win-gm') renderGmWin();
@@ -3913,6 +3893,9 @@
     }
 
     function renderInvWin() {
+      if(pendingEnchant?.player!==state.player&&pendingEnchant)cancelEnchant();
+      const prompt=document.getElementById('enchant-prompt');prompt.classList.toggle('hidden',!pendingEnchant);
+      if(pendingEnchant)document.getElementById('enchant-text').textContent=ITEMS[pendingEnchant.sid].name+' · 강화할 장비 클릭 (안전 수치 초과 시 실패 가능)';
       const p = state.player, d = getDerived();
       document.getElementById('inv-wt-txt').textContent = `무게 ${d.wt.pct}% (${d.wt.cur}/${d.wt.max})`;
       document.getElementById('inv-set-txt').textContent = d.setLabel;
@@ -3923,7 +3906,7 @@
       for (const s of EQUIP_SLOTS) {
         const eq = p.equip[s.key], b = document.createElement('button');
         b.className = 'l1-slot p-1.5 justify-start gap-1.5 text-left min-w-0';
-        if (eq) { const tpl = ITEMS[eq.itemId]; b.innerHTML = `${tplIconHtml(tpl, 24)}<div class="min-w-0 flex-1"><div class="text-stone-400 leading-none">${s.label}</div><div class="truncate ${itemCls(eq)}">${fmtItem(eq)}</div></div>`; b.onclick = () => unequipSlot(s.key); }
+        if (eq) { const tpl = ITEMS[eq.itemId]; b.innerHTML = `${tplIconHtml(tpl, 24)}<div class="min-w-0 flex-1"><div class="text-stone-400 leading-none">${s.label}</div><div class="truncate ${itemCls(eq)}">${fmtItem(eq)}</div></div>`; b.onclick = () => pendingEnchant?applyEnchant(eq.uid):unequipSlot(s.key);if(pendingEnchant){b.disabled=!enchantEligible(pendingEnchant.sid,eq);if(!b.disabled)b.classList.add('border-amber-400');} }
         else { b.innerHTML = `<span class="opacity-30">${s.icon}</span><span class="text-stone-500">${s.label}</span>`; b.disabled = true; }
         eqg.appendChild(b);
       }
@@ -3939,12 +3922,16 @@
         row.onmouseleave = hideTip;
         const act = row.querySelector('div:last-child');
         if (tpl.type === 'equip') {
+          if(pendingEnchant){
+            const valid=enchantEligible(pendingEnchant.sid,inst);
+            row.classList.toggle('border-amber-400',valid);row.style.cursor=valid?'pointer':'default';row.style.opacity=valid?'1':'.45';
+            if(valid){row.onclick=()=>{hideTip();applyEnchant(inst.uid);};const b=document.createElement('button');b.className='l1-btn l1-btn-gold';b.textContent='선택';act.append(b);}
+            list.appendChild(row);return;
+          }
           const b1 = document.createElement('button'); b1.className = 'l1-btn l1-btn-gold px-1.5 py-0.5'; b1.textContent = '착용'; b1.onclick = () => { hideTip(); equipFromBag(inst.uid); }; act.appendChild(b1);
-          const b2 = document.createElement('button'); b2.className = 'l1-btn l1-btn-blue px-1.5 py-0.5'; b2.textContent = '러쉬'; b2.onclick = () => { hideTip(); selectedRushUid = inst.uid; openWin('win-rush'); }; act.appendChild(b2);
-        } else if (tpl.scrollType) {
-          const b = document.createElement('button'); b.className = 'l1-btn l1-btn-blue px-1.5 py-0.5'; b.textContent = '러쉬창'; b.onclick = () => { hideTip(); openWin('win-rush'); }; act.appendChild(b);
+
         } else {
-          const b = document.createElement('button'); b.className = 'l1-btn l1-btn-gold px-1.5 py-0.5'; b.textContent = tpl.type === 'book' ? '습득' : '사용'; b.onclick = () => { hideTip(); useItem(inst.itemId); }; act.appendChild(b);
+          const b = document.createElement('button'); b.className = 'l1-btn l1-btn-gold px-1.5 py-0.5'; b.textContent = tpl.type === 'book' ? '습득' : '사용'; b.onclick = () => { hideTip(); useItem(inst.itemId); }; if(tpl.scrollType)row.ondblclick=()=>{hideTip();useItem(inst.itemId);}; act.appendChild(b);
         }
         list.appendChild(row);
       });
@@ -3991,32 +3978,6 @@
         b.innerHTML = `<div class="flex justify-between font-bold"><span>${m.name}</span><span class="font-mono">Lv.${m.minLv}</span></div><div class="text-stone-400">${m.desc}</div>`;
         b.onclick = () => { if (!consumeItem('scr_morph', 1)) { chat('변신 주문서 부족!', 'text-red-400'); return; } p.morphId = m.id; p.buffs.morph = 300; sfx.lvl(); chat(`[변신] '${m.name}' 변신!`, 'text-amber-300 font-bold'); refreshWindows(); save(); };
         mg.appendChild(b);
-      });
-    }
-
-    function renderRushWin() {
-      ['dai', 'bdai', 'cdai', 'zel', 'bzel', 'czel'].forEach(k => document.getElementById(`rc-${k}`).textContent = countItem(`scr_${k}`));
-      const stg = document.getElementById('rush-stage'), bn = document.getElementById('btn-rn'), bb = document.getElementById('btn-rb'), bc = document.getElementById('btn-rc');
-      const f = findEquip(selectedRushUid);
-      if (!f) { selectedRushUid = null; stg.innerHTML = '<div class="text-stone-400 py-2">강화할 장비를 선택하세요</div>'; bn.disabled = bb.disabled = bc.disabled = true; }
-      else {
-        const inst = f.inst, tpl = ITEMS[inst.itemId], isW = tpl.slot === 'weapon', rate = encRate(inst), risky = (inst.enchant || 0) >= (tpl.safe || 0);
-        stg.innerHTML = `<div class="flex justify-center py-0.5">${tplIconHtml(tpl, 34)}</div><div class="text-sm ${itemCls(inst)}">${fmtItem(inst)}</div><div class="text-stone-300">안전 +${tpl.safe || 0} · 성공률 <strong class="font-mono ${risky ? 'text-amber-400' : 'text-emerald-400'}">${rate}%</strong></div>${risky ? '<div class="text-red-400 font-bold">⚠ 실패 시 증발!</div>' : '<div class="text-emerald-400">안전 구간</div>'}`;
-        bn.textContent = isW ? `데이(${countItem('scr_dai')})` : `젤(${countItem('scr_zel')})`;
-        bb.textContent = isW ? `축데이(${countItem('scr_bdai')})` : `축젤(${countItem('scr_bzel')})`;
-        bc.textContent = isW ? `저주(${countItem('scr_cdai')})` : `저주(${countItem('scr_czel')})`;
-        bn.disabled = countItem(isW ? 'scr_dai' : 'scr_zel') <= 0; bb.disabled = countItem(isW ? 'scr_bdai' : 'scr_bzel') <= 0; bc.disabled = countItem(isW ? 'scr_cdai' : 'scr_czel') <= 0 || (inst.enchant || 0) <= 0;
-      }
-      const list = document.getElementById('rush-cands'); list.innerHTML = '';
-      const all = [];
-      for (const s of EQUIP_SLOTS) if (state.player.equip[s.key]) all.push({ inst: state.player.equip[s.key], tag: '착용' });
-      for (const i of state.inventory) if (ITEMS[i.itemId]?.type === 'equip') all.push({ inst: i, tag: '가방' });
-      all.forEach(({ inst, tag }) => {
-        const b = document.createElement('button');
-        b.className = `l1-slot w-full justify-between px-2 py-1.5 ${inst.uid === selectedRushUid ? 'selected' : ''}`;
-        b.innerHTML = `<span class="flex items-center gap-1.5 truncate ${itemCls(inst)}">${tplIconHtml(ITEMS[inst.itemId], 20)} ${fmtItem(inst)}</span><span class="font-mono text-stone-400 shrink-0">${encRate(inst)}% · ${tag}</span>`;
-        b.onclick = () => { selectedRushUid = inst.uid; document.getElementById('rush-msg').textContent = ''; renderRushWin(); };
-        list.appendChild(b);
       });
     }
 
@@ -4216,7 +4177,7 @@
     });
     window.addEventListener('pointerup', () => { dragWin = null; pointerDown = false; });
     document.querySelectorAll('.l1-win').forEach(w => w.addEventListener('pointerdown', () => { w.style.zIndex = ++topZ; }));
-    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.add('hidden')));
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => {if(b.dataset.close==='win-inv')cancelEnchant();document.getElementById(b.dataset.close).classList.add('hidden');}));
     document.querySelectorAll('[data-win]').forEach(b => b.addEventListener('click', () => toggleWin(b.dataset.win)));
 
     function interactNpc(n) {
@@ -4391,7 +4352,7 @@
       if (e.code === 'Tab' || e.code === 'KeyI') { e.preventDefault(); toggleWin('win-inv'); }
       else if (e.code === 'KeyM' || (e.ctrlKey && e.code === 'KeyS')) { e.preventDefault(); toggleWin('win-magic'); }
       else if (e.code === 'KeyC' || (e.ctrlKey && e.code === 'KeyA')) { e.preventDefault(); toggleWin('win-stat'); }
-      else if (e.code === 'Escape') ['win-inv','win-magic','win-stat','win-rush','win-shop','win-ware','win-gm','win-chat','win-cloud','win-chars','minimap-wrap'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+      else if (e.code === 'Escape') {cancelEnchant();['win-inv','win-magic','win-stat','win-shop','win-ware','win-gm','win-chat','win-cloud','win-chars','minimap-wrap'].forEach(id => document.getElementById(id)?.classList.add('hidden'));}
       else if (e.code === 'Space') { e.preventDefault(); toggleAuto(); }
       else if (e.code === 'F4') { e.preventDefault(); pickupNearest(); }
       else if (e.code === 'F5' || e.key === '1') { e.preventDefault(); useItem('pot_red'); }
@@ -4450,8 +4411,7 @@
 
 
     document.querySelectorAll('#inv-flt-bar button').forEach(b => b.addEventListener('click', () => {
-      invFilter = b.dataset.f;
-      document.querySelectorAll('#inv-flt-bar button').forEach(x => x.className = x === b ? 'l1-btn l1-btn-gold px-2 py-0.5' : 'l1-btn px-2 py-0.5');
+      cancelEnchant();setInventoryFilter(b.dataset.f);
       renderInvWin();
     }));
     document.querySelectorAll('#shop-flt button').forEach(b => b.addEventListener('click', () => {
@@ -4471,9 +4431,7 @@
       if (c) { state.player.adena += s; sfx.coin(); chat(`[일괄판매] 하급 장비 ${c}개 → +${s.toLocaleString()}A`, 'text-emerald-300'); refreshWindows(); save(); }
       else { chat('일괄 판매할 하급(+0) 장비가 없습니다.', 'text-stone-400'); }
     });
-    document.getElementById('btn-rn').addEventListener('click', () => doRush('norm'));
-    document.getElementById('btn-rb').addEventListener('click', () => doRush('bless'));
-    document.getElementById('btn-rc').addEventListener('click', () => doRush('curse'));
+    document.getElementById('enchant-cancel').addEventListener('click',()=>cancelEnchant(true));
 
     document.querySelectorAll('[data-pre]').forEach(b => b.addEventListener('click', () => {
       if(archival())return;const pr = PRESETS[b.dataset.pre]; if (!pr) return;

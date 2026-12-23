@@ -28,6 +28,7 @@ const MIME = {
   '.ogg': 'audio/ogg',
 };
 
+let online=null;
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/dungeon-data.js') {
@@ -35,6 +36,7 @@ const server = http.createServer((req, res) => {
     res.end(dungeonScript);
     return;
   }
+  if(urlPath==='/online/status'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(online?.status()||{enabled:false,maxPlayers:5}));return;}
   if (urlPath === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
@@ -45,9 +47,9 @@ const server = http.createServer((req, res) => {
     res.end();
     return;
   }
-  let rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  let rel = urlPath === '/' ? 'index.html' : urlPath === '/online' ? 'online.html' : urlPath.replace(/^\/+/, '');
   let filePath = path.resolve(pubDir, rel);
-  if (!filePath.startsWith(pubDir) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+  if (!(filePath===pubDir||filePath.startsWith(pubDir+path.sep)) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     filePath = path.join(pubDir, 'index.html');
   }
   const ext = path.extname(filePath).toLowerCase();
@@ -62,6 +64,11 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(filePath).pipe(res);
 });
 
+if(process.env.ONLINE_ENABLED==='1'){
+  const {enableOnline}=await import('./server/online.mjs');
+  try{online=await enableOnline(server);}catch(e){console.error('Online mode disabled:',e.message);}
+}
+process.on('SIGTERM',async()=>{await online?.close();server.close(()=>process.exit(0));});
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Lineage 1.63 Cloud server listening on http://0.0.0.0:${PORT}`);
 });

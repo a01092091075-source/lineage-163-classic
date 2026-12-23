@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lineage163-shell-v10';
+const CACHE_NAME = 'lineage163-shell-v11';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
