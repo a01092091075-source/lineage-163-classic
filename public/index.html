@@ -16,7 +16,7 @@
   <script src="/real_assets.js?v=8"></script>
   <script src="/maps/maps_meta.js?v=2"></script>
   <script src="/classic-navigation.js?v=1"></script>
-  <script src="/dungeon-rules.js?v=1"></script>
+  <script src="/dungeon-rules.js?v=2"></script>
   <script src="/dungeon-data.js"></script>
   <style>
     #modal-create {position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(6,7,9,.95);padding:12px}
@@ -1305,6 +1305,7 @@
       '해골 창병': 'skelboss',
       '임프': 'imp',
       '흑기사': 'blackknight',
+      '흑기사대장': 'blackknight',
       '켈베로스': 'cerberus',
       '카스파': 'caspa',
       '흑장로': 'necro',
@@ -1568,10 +1569,10 @@
       // Dungeon Floor Teleport Scrolls (sold at village shops)
       scr_td1:    { id: 'scr_td1', name: '말던 1층 이동 주문서', type: 'scroll', warpTo: 'ti_d1', wt: 0.1, price: 500, icon: '🌀', desc: '말하는 섬 던전 1층으로 즉시 이동' },
       scr_td2:    { id: 'scr_td2', name: '말던 2층 이동 주문서', type: 'scroll', warpTo: 'ti_d2', wt: 0.1, price: 800, icon: '🌀', desc: '말하는 섬 던전 2층(바포방) 즉시 이동' },
-      scr_ad1:    { id: 'scr_ad1', name: '사던 1층 이동 주문서', type: 'scroll', warpTo: 'ant_d1', wt: 0.1, price: 600, icon: '🌀', desc: '사막 던전 1층(개미굴) 즉시 이동' },
-      scr_ad2:    { id: 'scr_ad2', name: '사던 2층 이동 주문서', type: 'scroll', warpTo: 'ant_d2', wt: 0.1, price: 900, icon: '🌀', desc: '사막 던전 2층 즉시 이동' },
-      scr_ad3:    { id: 'scr_ad3', name: '사던 3층 이동 주문서', type: 'scroll', warpTo: 'ant_d3', wt: 0.1, price: 1200, icon: '🌀', desc: '사막 던전 3층 즉시 이동' },
-      scr_ad4:    { id: 'scr_ad4', name: '사던 4층 이동 주문서', type: 'scroll', warpTo: 'ant_d4', wt: 0.1, price: 1600, icon: '🌀', desc: '사막 던전 4층(여왕개미방) 즉시 이동' },
+      scr_ad1:    { id: 'scr_ad1', name: '사던 1층 이동 주문서', type: 'scroll', warpTo: 'ant_d1', wt: 0.1, price: 600, icon: '🌀', desc: '사던 1층 즉시 이동' },
+      scr_ad2:    { id: 'scr_ad2', name: '사던 2층 이동 주문서', type: 'scroll', warpTo: 'ant_d2', wt: 0.1, price: 900, icon: '🌀', desc: '사던 2층 즉시 이동' },
+      scr_ad3:    { id: 'scr_ad3', name: '사던 3층 이동 주문서', type: 'scroll', warpTo: 'ant_d3', wt: 0.1, price: 1200, icon: '🌀', desc: '사던 3층 즉시 이동' },
+      scr_ad4:    { id: 'scr_ad4', name: '사던 4층 이동 주문서', type: 'scroll', warpTo: 'ant_d4', wt: 0.1, price: 1600, icon: '🌀', desc: '사던 4층(흑기사대장) 즉시 이동' },
       scr_gd1:    { id: 'scr_gd1', name: '본던 1층 이동 주문서', type: 'scroll', warpTo: 'gludio_d1', wt: 0.1, price: 600, icon: '🌀', desc: '글루디오 던전 1층 즉시 이동' },
       scr_gd2:    { id: 'scr_gd2', name: '본던 2층 이동 주문서', type: 'scroll', warpTo: 'gludio_d2', wt: 0.1, price: 800, icon: '🌀', desc: '글루디오 던전 2층 즉시 이동' },
       scr_gd3:    { id: 'scr_gd3', name: '본던 3층 이동 주문서', type: 'scroll', warpTo: 'gludio_d3', wt: 0.1, price: 1000, icon: '🌀', desc: '글루디오 던전 3층 즉시 이동' },
@@ -1759,47 +1760,28 @@
         }
       },
       ant_d1: {
-        id: 'ant_d1', name: '사막 던전 1층 (개미굴)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant1',
+        id: 'ant_d1', name: '사던 1층', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant1',
         baseCoord: [32790, 32795], spawn: [19, 8], maxMobs: 14, bossKills: 999,
         buildings: [], npcs: [],
-        mobs: [
-          { name: '거대 개미', lv: 18, size: 'small', hp: 340, atk: 28, def: 7, exp: 265, adena: [75, 130], drops: [['pot_orange', 0.028], ['scr_tel', 0.12], ['ar_shd_elven', 0.035]] },
-          { name: '거대 병정개미', lv: 23, size: 'large', hp: 540, atk: 40, def: 10, exp: 450, adena: [100, 175], drops: [['pot_clear', 0.022], ['ar_arm_scale', 0.05], ['wp_damascus', 0.035], ['wp_crossbow', 0.03], ['scr_zel', 0.04]] }
-        ],
-        boss: null
+        mobs: [], boss: null
       },
       ant_d2: {
-        id: 'ant_d2', name: '사막 던전 2층 (개미굴)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant2',
+        id: 'ant_d2', name: '사던 2층', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant2',
         baseCoord: [32830, 32820], spawn: [19, 8], maxMobs: 14, bossKills: 999,
         buildings: [], npcs: [],
-        mobs: [
-          { name: '거대 개미', lv: 20, size: 'small', hp: 380, atk: 32, def: 8, exp: 310, adena: [75, 130], drops: [['pot_orange', 0.03], ['ar_shd_elven', 0.035]] },
-          { name: '거대 병정개미', lv: 26, size: 'large', hp: 640, atk: 48, def: 12, exp: 560, adena: [100, 175], drops: [['pot_clear', 0.028], ['ar_shd_refl', 0.035], ['wp_crossbow', 0.038], ['scr_dai', 0.045]] }
-        ],
-        boss: null
+        mobs: [], boss: null
       },
       ant_d3: {
-        id: 'ant_d3', name: '사막 던전 3층 (개미굴)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant1',
+        id: 'ant_d3', name: '사던 3층', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant1',
         baseCoord: [32850, 32840], spawn: [19, 8], maxMobs: 14, bossKills: 999,
         buildings: [], npcs: [],
-        mobs: [
-          { name: '거대 병정개미', lv: 28, size: 'large', hp: 740, atk: 54, def: 13, exp: 680, adena: [145, 225], drops: [['pot_clear', 0.03], ['scr_dai', 0.055], ['scr_zel', 0.055], ['ar_shd_refl', 0.04], ['wp_crossbow', 0.04]] },
-          { name: '스콜피온', lv: 26, size: 'small', hp: 560, atk: 44, def: 11, exp: 520, adena: [100, 175], drops: [['pot_clear', 0.025], ['pot_brave', 0.016], ['ar_bts_steel', 0.038]] }
-        ],
-        boss: null
+        mobs: [], boss: null
       },
       ant_d4: {
-        id: 'ant_d4', name: '사막 던전 4층 (여왕개미방)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant2',
+        id: 'ant_d4', name: '사던 4층 (흑기사대장)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant2',
         baseCoord: [32870, 32860], spawn: [19, 8], maxMobs: 12, bossKills: 14,
         buildings: [], npcs: [],
-        mobs: [
-          { name: '거대 병정개미', lv: 30, size: 'large', hp: 820, atk: 58, def: 14, exp: 760, adena: [145, 225], drops: [['pot_clear', 0.032], ['scr_bdai', 0.045], ['scr_bzel', 0.042], ['ar_shd_refl', 0.045], ['wp_crossbow', 0.042]] },
-          { name: '바실리스크', lv: 30, size: 'large', hp: 780, atk: 56, def: 13, exp: 720, adena: [145, 225], drops: [['pot_clear', 0.03], ['scr_zel', 0.06], ['ar_arm_elven', 0.045], ['ar_helm_mr', 0.038]] }
-        ],
-        boss: {
-          name: '거대 여왕개미', lv: 36, size: 'large', hp: 4600, atk: 78, def: 16, exp: 5200, adena: [380, 650],
-          drops: [['scr_bdai', 0.85], ['scr_bzel', 0.85], ['ar_rng_morph', 0.45], ['wp_ssang', 0.35], ['wp_moonbow', 0.25], ['ar_clk_inv', 0.25]]
-        }
+        mobs: [], boss: null
       },
       gludio_d1: {
         id: 'gludio_d1', name: '글루디오 던전 1층 (본던1)', safe: false, dark: true, canTel: true, theme: 'dung', layout: 'hall',
@@ -1844,7 +1826,9 @@
         mobs: [], boss: null
       }
     };
-    Object.values(MAPS).forEach(m => { if (m.maxMobs > 0) m.maxMobs = Math.max(2, Math.round(m.maxMobs * 0.8)); });
+    // Other field/ordinary dungeon populations halve their previous runtime counts.
+    // Training targets are not ordinary monsters; don't remove the practice area.
+    Object.values(MAPS).forEach(m => { if(m.maxMobs > 0){const old=Math.max(2,Math.round(m.maxMobs*.8));m.maxMobs=m.safe?old:Math.max(1,Math.round(old/2));} });
     const dungeonData = DungeonRules.validate(GLUDIO_DATA.monsters, GLUDIO_DATA.spawns);
     // Drop names follow the supplied table. Percentages and quantity ranges are explicit
     // gameplay defaults since the document does not supply numeric probabilities.
@@ -1854,6 +1838,7 @@
       '무기 마법 주문서':'scr_dai','갑옷 마법 주문서':'scr_zel','축복받은 무기 마법 주문서':'scr_bdai','축복받은 갑옷 마법 주문서':'scr_bzel',
       '양손검':'wp_2hand','데스나이트의 불검':'wp_dk_flame','데스나이트의 갑옷':'ar_arm_dk','데스나이트의 투구':'ar_helm_dk',
       '데스나이트의 부츠':'ar_bts_dk','데스나이트의 장갑':'ar_glv_dk','변신 조종 반지':'ar_rng_morph','순간이동 조종 반지':'ar_rng_tel',
+      '늑대인간의 가죽':'mat_werewolf_hide','흑기사의 검':'wp_dark_knight','흑기사의 갑옷':'ar_arm_dark_knight','흑기사의 방패':'ar_shd_dark_knight',
       '뼈조각':'mat_bone','구울의 손톱':'mat_ghoul_claw','구울의 이빨':'mat_ghoul_tooth','독주머니':'mat_venom',
       '해골 투구':'ar_helm_skeleton','해골 방패':'ar_shd_skeleton','해골 갑옷':'ar_arm_skeleton','마법서(파이어볼)':'bk_fireball'
     };
@@ -1862,11 +1847,14 @@
       ar_helm_skeleton:extraEquip('ar_helm_skeleton','해골 투구','helm',2,1500),
       ar_shd_skeleton:extraEquip('ar_shd_skeleton','해골 방패','shield',2,1500),
       ar_arm_skeleton:extraEquip('ar_arm_skeleton','해골 갑옷','armor',4,3500),
+      wp_dark_knight:{id:'wp_dark_knight',name:'흑기사의 검',type:'equip',slot:'weapon',cls:['knight','prince'],sDmg:14,lDmg:12,safe:6,wt:17,tier:4,price:30000,dropOnly:true,icon:'⚔'},
+      ar_arm_dark_knight:extraEquip('ar_arm_dark_knight','흑기사의 갑옷','armor',8,35000),
+      ar_shd_dark_knight:extraEquip('ar_shd_dark_knight','흑기사의 방패','shield',4,15000),
       ar_glv_dk:extraEquip('ar_glv_dk','데스나이트의 장갑','gloves',6,180000,true),
       ar_rng_tel:{...extraEquip('ar_rng_tel','순간이동 조종 반지','ring',0,120000,true),teleportControl:true},
       bk_fireball:{id:'bk_fireball',name:'마법서(파이어볼)',type:'book',spellId:'sp_fireball',wt:1,price:12000,dropOnly:true,icon:'📕'}
     });
-    for(const [id,name] of Object.entries({mat_bone:'뼈조각',mat_ghoul_claw:'구울의 손톱',mat_ghoul_tooth:'구울의 이빨',mat_venom:'독주머니'})){
+    for(const [id,name] of Object.entries({mat_bone:'뼈조각',mat_ghoul_claw:'구울의 손톱',mat_ghoul_tooth:'구울의 이빨',mat_venom:'독주머니',mat_werewolf_hide:'늑대인간의 가죽'})){
       ITEMS[id]={id,name,type:'material',wt:.2,price:50,dropOnly:true,icon:'📦'};
     }
     SPELLS.sp_fireball={id:'sp_fireball',tier:3,cls:['wizard','elf'],name:'파이어볼',mp:12,cd:2,icon:'🔥',kind:'aoe',mult:1.8,radius:2.5,desc:'범위 화염 피해'};
@@ -1882,8 +1870,8 @@
         size:['ungoliant','bugbear','cerberus','king_bugbear','death_knight','shelob'].includes(m.id)?'large':'small',
         drops:items,adena:m.is_boss?[1200,2500]:[m.level*3,m.level*6]};
     }
-    for(const [floor,f] of dungeonData.floors){
-      const map=MAPS['gludio_d'+floor];
+    for(const [mapId,f] of dungeonData.floors){
+      const map=MAPS[mapId];
       map.floorRule=f;
       map.mobs=f.spawns.map(s=>dungeonTemplate(dungeonData.byId.get(s.monster_id)));
       map.maxMobs=DungeonRules.slots(f).length;
@@ -2137,7 +2125,7 @@
       if (!p || !p.player?.stats?.wis) return null;
       if (!MAPS[p.mapId]) p.mapId = 'ti_village';
       if (!Array.isArray(p.warehouse)) p.warehouse = [];
-      if (!p.bossRespawnAt || typeof p.bossRespawnAt !== 'object') p.bossRespawnAt = {};
+      DungeonRules.migrateBossState(p);
       if (!p.dungeonDead || typeof p.dungeonDead !== 'object') p.dungeonDead = {};
       sanitizePlayerSpells(p.player);
       if (!Array.isArray(p.accountSlots) || p.accountSlots.length !== 3) {
@@ -2162,8 +2150,9 @@
       return p;
     }
     function rememberDungeonBoss() {
-      const liveBoss=state?.mapId==='gludio_d7'&&mobs.find(m=>m.isBoss);
-      if(liveBoss)state.dungeonBoss={hp:liveBoss.hp,x:liveBoss.x,y:liveBoss.y,at:Date.now()};
+      const rule=MAPS[state?.mapId]?.floorRule?.boss_spawn;
+      const liveBoss=rule&&mobs.find(m=>m.isBoss&&m.monsterId===rule.monster_id);
+      if(liveBoss){DungeonRules.migrateBossState(state);state.dungeonBosses[state.mapId]={monsterId:liveBoss.monsterId,hp:liveBoss.hp,x:liveBoss.x,y:liveBoss.y,at:Date.now()};}
     }
     function save() {
       if (!state) return;
@@ -2724,16 +2713,18 @@
       } else position=findWalkable(state.mapId,tpl.spawnBox||null,state.player);
       const [x,y]=position;
       const mob = { ...tpl, id: uid(), maxHp: tpl.hp, isBoss, spawnSlot:slot?.key, respawnSec:slot?.respawn_sec, x, y, homeX: x, homeY: y, dir8: 4, walkPhase: 0, atkCd: 0.7, hitFlash: 0, stunTimer: 0, aggro: false };
-      const previousBoss=isBoss&&map.floorRule&&Number.isFinite(state.dungeonBoss?.hp)&&state.dungeonBoss.hp>0&&state.dungeonBoss;
+      DungeonRules.migrateBossState(state);
+      const snapshot=state.dungeonBosses[map.id];
+      const previousBoss=isBoss&&map.floorRule&&snapshot?.monsterId===tpl.monsterId&&Number.isFinite(snapshot.hp)&&snapshot.hp>0&&snapshot;
       if(previousBoss){
         mob.hp=Math.max(1,Math.min(mob.maxHp,Number(previousBoss.hp)+Math.max(0,Date.now()-Number(previousBoss.at||0))*mob.hp_regen_per_sec/1000));
-        if(Number.isFinite(previousBoss.x)&&Number.isFinite(previousBoss.y)&&!isWallAt(map.id,previousBoss.x,previousBoss.y)){
+        if(Number.isFinite(previousBoss.x)&&Number.isFinite(previousBoss.y)&&!isWallAt(map.id,previousBoss.x,previousBoss.y)&&!mobs.some(m=>Math.floor(m.x)===Math.floor(previousBoss.x)&&Math.floor(m.y)===Math.floor(previousBoss.y))){
           mob.x=mob.homeX=previousBoss.x;mob.y=mob.homeY=previousBoss.y;
         }
       }
       mobs.push(mob);
-      if(previousBoss)return mob;
-      if (isBoss) { if(map.floorRule){state.bossRespawnAt ||= {};delete state.bossRespawnAt[map.id];state.dungeonBoss={hp:mob.hp,x:mob.x,y:mob.y,at:Date.now()};} sfx.boss(); chat(map.floorRule?.boss_spawn?.broadcast_message || `☠ [보스 출현] ${map.name}에 '${mob.name}'이(가) 나타났습니다!`, 'text-red-400 font-bold'); banner(`☠ [BOSS] ${mob.name} 출현!`); }
+      if(previousBoss){delete state.bossRespawnAt[map.id];return mob;}
+      if (isBoss) { if(map.floorRule){state.bossRespawnAt ||= {};delete state.bossRespawnAt[map.id];state.dungeonBosses[map.id]={monsterId:mob.monsterId,hp:mob.hp,x:mob.x,y:mob.y,at:Date.now()};} sfx.boss(); chat(map.floorRule?.boss_spawn?.broadcast_message || `☠ [보스 출현] ${map.name}에 '${mob.name}'이(가) 나타났습니다!`, 'text-red-400 font-bold'); banner(`☠ [BOSS] ${mob.name} 출현!`); }
       return mob;
     }
 
@@ -2827,8 +2818,8 @@
         state.bossRespawnAt = state.bossRespawnAt || {};
         const rule=MAPS[state.mapId].floorRule?.boss_spawn;
         state.bossRespawnAt[state.mapId] = rule?DungeonRules.bossDeath(rule):Date.now() + BOSS_RESPAWN_MS;
-        if(rule)delete state.dungeonBoss;
-        chat(`🏆 [보스 격파] ${ent.name} 처치! EXP +${expG.toLocaleString()} (다음 젠: ${MAPS[state.mapId].floorRule?'4~6시간 후':'4시간 후'})`, 'text-amber-300 font-bold');
+        if(rule){DungeonRules.migrateBossState(state);delete state.dungeonBosses[state.mapId];}
+        chat(`🏆 [보스 격파] ${ent.name} 처치! EXP +${expG.toLocaleString()} (다음 젠: ${rule?fmtRemain(rule.respawn_min_sec*1000)+'~'+fmtRemain(rule.respawn_max_sec*1000)+' 후':'4시간 후'})`, 'text-amber-300 font-bold');
         banner(`🏆 보스 '${ent.name}' 처치!`);
       }
 
@@ -3817,6 +3808,7 @@
 
     function switchCharSlot(idx) {
       if (!state || idx < 0 || idx > 2) return;
+      rememberDungeonBoss();
       syncActiveSlot(state);
       const target = state.accountSlots[idx];
       if (!target) {
@@ -3858,6 +3850,7 @@
       if (!confirm(`정말 [슬롯 ${idx + 1}] '${sl.player.name}' (Lv.${sl.player.lv}) 캐릭터를 삭제할까요?\n(계정 공유 창고 아이템은 안전하게 유지됩니다!)`)) return;
       state.accountSlots[idx] = null;
       if (state.activeSlot === idx) {
+        rememberDungeonBoss();
         const nextIdx = [0, 1, 2].find(i => !!state.accountSlots[i]);
         const nextSl = state.accountSlots[nextIdx];
         state.activeSlot = nextIdx;
@@ -4190,7 +4183,7 @@
       else if (c === '.축데이') { addItem('scr_bdai', parseInt(arg, 10) || 10); addItem('scr_cdai', 5); chat('[GM] 축/저주 데이 지급', 'text-sky-300'); }
       else if (c === '.축젤') { addItem('scr_bzel', parseInt(arg, 10) || 10); addItem('scr_czel', 5); chat('[GM] 축/저주 젤 지급', 'text-sky-300'); }
       else if (c === '.배표') chat('배표 이동은 삭제되었습니다. 이동 주문서를 사용하세요.');
-      else if (c === '.소환') { if(!MAPS[state.mapId].floorRule)spawnMob(true);else chat('본던 보스는 자동 리젠만 가능합니다.'); }
+      else if (c === '.소환') { if(!MAPS[state.mapId].floorRule)spawnMob(true);else chat('본던·사던 보스는 자동 리젠만 가능합니다.'); }
       else if (c === '.피케이') spawnAi(state.mapId, true);
       else if (c === '.힐') { const d = getDerived(); state.player.hp = d.maxHp; state.player.mp = d.maxMp; state.player.food = 100; state.player.buffs.haste = 300; state.player.buffs.brave = 300; sfx.pot(); chat('[GM] 완전 회복 + 2단 풀버프!', 'text-emerald-400'); }
       else chat(`[GM] 알 수 없는 명령어: ${t}`, 'text-red-400');

@@ -63,6 +63,27 @@
       ]
     },
     {
+      "id": "werewolf",
+      "name": "늑대인간",
+      "level": 18,
+      "hp": 180,
+      "min_atk": 16,
+      "max_atk": 24,
+      "ac": 2,
+      "mr": 5,
+      "exp": 325,
+      "is_undead": false,
+      "is_boss": false,
+      "is_aggressive": true,
+      "drops": [
+        "아데나",
+        "빨간 물약",
+        "초록 물약",
+        "늑대인간의 가죽",
+        "변신 주문서(저확률)"
+      ]
+    },
+    {
       "id": "ghoul",
       "name": "구울",
       "level": 20,
@@ -190,6 +211,30 @@
         "양손검",
         "무기 마법 주문서(중저확률)",
         "갑옷 마법 주문서(중저확률)"
+      ]
+    },
+    {
+      "id": "dark_knight_captain",
+      "name": "흑기사대장",
+      "level": 40,
+      "hp": 3500,
+      "min_atk": 55,
+      "max_atk": 80,
+      "ac": -30,
+      "mr": 40,
+      "hp_regen_per_sec": 20,
+      "exp": 3200,
+      "is_undead": false,
+      "is_boss": true,
+      "is_aggressive": true,
+      "drops": [
+        "아데나(대량)",
+        "흑기사의 검",
+        "흑기사의 갑옷",
+        "흑기사의 방패",
+        "무기 마법 주문서",
+        "갑옷 마법 주문서",
+        "축복받은 순간이동 주문서"
       ]
     },
     {
