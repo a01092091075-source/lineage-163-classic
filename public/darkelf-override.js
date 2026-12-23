@@ -21,17 +21,38 @@
   const input=document.createElement('input');input.type='file';input.accept='.json,application/json';
   input.onchange=async()=>{if(!input.files?.[0])return;try{if(input.files[0].size>1500000)throw Error('파일 용량 초과');await loadText(await input.files[0].text(),true);}catch(e){window.dispatchEvent(new CustomEvent('darkelf-asset-notice',{detail:e.message}));}};input.click();
  }
- function draw(ctx,dir,x,y,scale=1,mode='walk',phase=0,flash=false){
-  if(!active)return false;const d=(Math.floor(dir)+8)%8;
-  const group=mode==='attack'?'a':mode==='idle'?'i':'w',n=group==='a'?8:group==='i'?7:4;
-  const f=Math.max(0,Math.min(n-1,Math.floor(phase*n)));const r=active.coords['darkelf_'+d+'_'+group+f];
-  if(!r)return false;
-  const [sx,sy,w,h,ax,ay]=r;
-  const dx=Math.round(x-(group==='w'?w/2:ax)*scale),dy=Math.round(y-ay*scale);
-  ctx.drawImage(active.image,sx,sy,w,h,dx,dy,Math.round(w*scale),Math.round(h*scale));
-  if(flash){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5;ctx.drawImage(active.image,sx,sy,w,h,dx,dy,Math.round(w*scale),Math.round(h*scale));ctx.restore();}
+ const dirIndex=dir=>((Math.floor(Number.isFinite(dir)?dir:4)%8)+8)%8;
+ const phaseIndex=(phase,n)=>Math.max(0,Math.min(n-1,Math.floor((Number.isFinite(phase)?phase:0)*n)));
+ function drawFrame(ctx,image,r,x,y,scale,flash,centerWalk=false){
+  if(!image||!r)return false;
+  const [sx,sy,w,h,ax]=r;
+  // The extracted walk origins also contain source-frame translation. The world already
+  // moves the actor; align the crop to the feet instead of applying that translation twice.
+  // Use the rounded destination height so the baseline is pixel-identical in every frame.
+  const dw=Math.round(w*scale),dh=Math.round(h*scale);
+  const dx=Math.round(x-(centerWalk||!Number.isFinite(ax)?w/2:ax)*scale),dy=Math.round(y)-dh;
+  const paint=()=>ctx.drawImage(image,sx,sy,w,h,dx,dy,dw,dh);
+  paint();
+  if(flash){ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.5;paint();ctx.restore();}
   return true;
  }
- window.DarkElfAssets={choose,draw,loadText,ready:()=>!!active};
+ function draw(ctx,dir,x,y,scale=1,mode='walk',phase=0,flash=false){
+  if(!active)return false;const d=dirIndex(dir);
+  const group=mode==='attack'?'a':mode==='idle'?'i':'w',n=group==='a'?8:group==='i'?7:4;
+  return drawFrame(ctx,active.image,active.coords['darkelf_'+d+'_'+group+phaseIndex(phase,n)],x,y,scale,flash,group==='w');
+ }
+ // Both solo and online use the same animation path whether or not a private sheet
+ // was imported. The bundled approximate graphic has two distinct gait frames and
+ // four attack frames; never require exact equality of a floating-point walk phase.
+ function drawMorph(ctx,atlas,coords,dir,x,y,scale=1,mode='idle',phase=0,flash=false){
+  if(draw(ctx,dir,x,y,scale,mode,phase,flash))return true;
+  if(!atlas||!coords)return false;
+  const key='darkelf_'+dirIndex(dir);
+  let r;
+  if(mode==='attack')r=coords[key+'_a'+phaseIndex(phase,4)]||coords[key+'_a0'];
+  else if(mode==='walk')r=coords[key+(phaseIndex(phase,4)%2?'_f1':'')];
+  return drawFrame(ctx,atlas,r||coords[key],x,y,scale,flash,mode==='walk');
+ }
+ window.DarkElfAssets={choose,draw,drawMorph,loadText,ready:()=>!!active};
  try{const saved=localStorage.getItem(KEY);if(saved)loadText(saved,false).catch(()=>{});}catch{}
 })();
