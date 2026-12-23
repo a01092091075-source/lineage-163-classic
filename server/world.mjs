@@ -25,7 +25,7 @@ const bagWeight=p=>Object.entries(p.inventory).reduce((sum,[id,n])=>sum+(itemSpe
 const now=()=>Date.now();
 const uid=()=>randomUUID();
 const ensure=(ok,msg)=>{if(!ok)throw Error(msg);};
-const publicEntity=(e,t=now())=>({id:e.id,name:e.name,x:e.x,y:e.y,hp:Math.ceil(e.hp),maxHp:e.maxHp,dir:e.dir||4,cls:e.cls,morphId:e.buffs?.morph>t?e.morphId:undefined,monsterId:e.monsterId,isBoss:!!e.isBoss,sprite:e.sprite,level:e.lv});
+const publicEntity=(e,t=now())=>({id:e.id,name:e.name,x:e.x,y:e.y,hp:Math.ceil(e.hp),maxHp:e.maxHp,dir:e.dir??4,moving:!!e.moving,attackProgress:e.lastAttack&&t-e.lastAttack>=0&&t-e.lastAttack<=450?(t-e.lastAttack)/450:null,cls:e.cls,morphId:e.buffs?.morph>t?e.morphId:undefined,monsterId:e.monsterId,isBoss:!!e.isBoss,sprite:e.sprite,level:e.lv});
 export function blocked(map,x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<2||y<2||x>=38||y>=38)return true;
  const def=MAPS[map],mask=maps[alias[map]||map]?.walls;
@@ -152,7 +152,7 @@ export class OnlineWorld {
    const route=globalThis.ClassicNavigation.route({x:p.x,y:p.y,tx:m.x,ty:m.y,size:40,blocked:(x,y)=>blocked(p.map,x,y)});
    ensure(route.length||distance(p,{x:m.x,y:m.y})<.15,'이동 경로가 없습니다.');this.moves.set(a,route);return;
   }
-  if(m.type==='stop'){this.moves.delete(a);return;}
+  if(m.type==='stop'){this.moves.delete(a);p.moving=false;return;}
   if(m.type==='say'){
    ensure(typeof m.text==='string'&&m.text.length<=100,'메시지 100자 이내');
    const match=m.text.trim().match(/^\/교환(?:\s+(.+))?$/);
@@ -276,11 +276,12 @@ export class OnlineWorld {
  }
  async tick(){
   const t=this.clock(),dt=clamp((t-this.lastTick)/1000,0,.3);this.lastTick=t;
+  for(const a of this.clients.keys())this.player(a).moving=false;
   for(const [a,path] of this.moves){
    if(!this.clients.has(a)||!path.length){this.moves.delete(a);continue;}
    const p=this.player(a),[x,y]=path[0],dist=Math.hypot(x-p.x,y-p.y),step=Math.min(dist,dt*(p.buffs.haste>t?4.5:3.1));
    if(dist<.05){path.shift();continue;}const nx=p.x+(x-p.x)*step/dist,ny=p.y+(y-p.y)*step/dist;
-   if(!blocked(p.map,nx,ny)){p.dir=direction(nx-p.x,ny-p.y);p.x=nx;p.y=ny;}else this.moves.delete(a);
+   if(!blocked(p.map,nx,ny)){p.dir=direction(nx-p.x,ny-p.y);p.x=nx;p.y=ny;p.moving=step>0;}else this.moves.delete(a);
   }
   for(const tr of [...this.trades.values()])if(tr.expires<t||!this.nearby(tr.a,tr.b))this.cancelFor(tr.a,'시간 만료 또는 거리 초과');
   const activeMaps=new Set([...this.clients.keys()].map(a=>this.player(a).map));
