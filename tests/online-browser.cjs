@@ -27,6 +27,14 @@ const http=require('node:http');const fs=require('node:fs');const path=require('
  try{
   for(let i=1;i<=5;i++){const p=await connect(i);await p.waitForFunction(()=>document.querySelector('#join').hidden);}
   for(const p of pages)await p.waitForFunction(()=>document.querySelector('#status').textContent.includes('5/5'));
+  // Inspect actual canvas drawing, not just membership counters: every client draws the other four distinct names.
+  for(let i=0;i<5;i++){
+   await pages[i].evaluate(()=>{const orig=CanvasRenderingContext2D.prototype.fillText;window.__drawnNames=new Set();window.__drawnPositions={};CanvasRenderingContext2D.prototype.fillText=function(text,...args){if(/^검증[1-5]$/.test(text)){window.__drawnNames.add(text);window.__drawnPositions[text]=args.slice(0,2);}return orig.call(this,text,...args);};});
+   await pages[i].waitForFunction(()=>window.__drawnNames.size===5);
+   const names=await pages[i].evaluate(()=>Array.from(window.__drawnNames).sort());
+   assert.deepEqual(names,['검증1','검증2','검증3','검증4','검증5']);
+   assert.equal(await pages[i].locator('#players .row').count(),4);
+  }
   const sixth=await connect(6);await sixth.waitForFunction(()=>document.querySelector('#joinMsg').innerText.includes('정원'));
   const a=pages[0],b=pages[1];await a.locator('#players .row').filter({hasText:'검증2'}).getByRole('button',{name:'교환'}).click();
   await b.locator('#tradeAccept').click();
@@ -39,6 +47,10 @@ const http=require('node:http');const fs=require('node:fs');const path=require('
   await a.waitForFunction(()=>document.querySelector('#adena').textContent.startsWith('110A'));
   await b.waitForFunction(()=>document.querySelector('#adena').textContent.startsWith('90A'));
   assert.match(await a.locator('#bag').innerText(),/×3/);assert.match(await b.locator('#bag').innerText(),/×7/);
+  // A move issued by one client must visibly change that character's position in a different client.
+  const before=await b.evaluate(()=>window.__drawnPositions['검증1']);
+  await a.keyboard.press('ArrowRight');
+  await b.waitForFunction(old=>{const pos=window.__drawnPositions['검증1'];return pos&&Math.hypot(pos[0]-old[0],pos[1]-old[1])>10;},before);
   await b.reload();await b.locator('#name').fill('검증2');await b.locator('#code').fill('test-only-123');await b.locator('#connect').click();
   await b.waitForFunction(()=>document.querySelector('#join').hidden&&document.querySelector('#adena').textContent.startsWith('90A'));
   // Actual rendered map pixels are not the black fallback.

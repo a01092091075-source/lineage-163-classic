@@ -495,7 +495,8 @@
     <div id="top-left-bar" class="flex flex-col gap-1">
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <span id="ui-map-name" class="font-bold text-amber-300 text-sm">말하는 섬 마을</span>
-        <a href="/online" class="l1-btn l1-btn-gold px-2 py-0.5">온라인 (5인)</a>
+        <span id="solo-mode-badge" class="px-1.5 py-0.5 border border-[#76654a] text-stone-300 font-bold" title="솔로는 다른 기기와 같은 월드를 공유하지 않습니다.">솔로 · 개인 월드</span>
+        <a id="online-hud-entry" href="/online" class="l1-btn l1-btn-gold px-2 py-0.5">친구 월드 (5인) · 확인 중</a>
         <span id="ui-coords" class="font-mono text-stone-300">32580, 32931</span>
         <span id="ui-zone-badge" class="px-1.5 py-0.5 rounded-sm bg-emerald-950 border border-emerald-500/50 text-emerald-300 font-bold">Safety Zone</span>
         <span id="ui-clock" class="font-mono text-amber-200">☀ 낮 12:00</span>
@@ -888,6 +889,11 @@
         <button id="btn-cr-x" class="hidden l1-btn px-1.5 py-0">✕</button>
       </div>
       <div class="p-4 space-y-3">
+        <section class="l1-inset p-2 flex flex-wrap gap-2 items-center justify-between" aria-label="게임 모드 선택">
+          <div><div class="font-bold text-amber-200">친구와 함께 플레이</div><div id="online-entry-note" class="text-stone-300 text-xs" role="status">공유 월드 서버 상태 확인 중…</div></div>
+          <a id="online-create-entry" class="l1-btn l1-btn-gold px-3 py-2" href="/online">온라인 (5인) 접속</a>
+        </section>
+        <div class="text-stone-300 text-xs">아래 캐릭터 생성은 개인 솔로 월드 전용입니다.</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-amber-300 mb-1">캐릭터 이름</label>
@@ -926,14 +932,15 @@
         </div>
 
         <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-[#4a3c2a]">
-          <button type="button" id="btn-cr-login" class="l1-btn l1-btn-blue px-3 py-2 text-xs">🔑 Google 로그인 (기존 캐릭터 이어하기)</button>
-          <button id="btn-cr-go" class="l1-btn l1-btn-gold px-5 py-2 text-sm">아덴 월드 접속</button>
+          <button type="button" id="btn-cr-login" class="l1-btn l1-btn-blue px-3 py-2 text-xs">🔑 솔로 Google 로그인 (기존 캐릭터)</button>
+          <button id="btn-cr-go" class="l1-btn l1-btn-gold px-5 py-2 text-sm">솔로 월드 접속</button>
         </div>
       </div>
     </div>
   </div>
 
   <div id="tooltip" class="hidden"></div>
+  <script src="/online-entry.js?v=1" defer></script>
 
   <script>
   (() => {

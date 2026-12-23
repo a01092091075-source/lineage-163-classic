@@ -12,8 +12,19 @@ const setText=(id,v)=>$(id).textContent=String(v);
 function notice(msg){const line=document.createElement('div');line.textContent=msg;$('log').append(line);while($('log').children.length>30)$('log').firstChild.remove();$('log').scrollTop=$('log').scrollHeight;}
 function send(type,extra={}){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type,...extra}));}
 function choose(select,entries){const old=select.value;select.replaceChildren();for(const [value,label] of entries){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);}if(entries.some(e=>e[0]===old))select.value=old;}
-async function check(){try{const r=await fetch('/online/status',{cache:'no-store'}),s=await r.json();enabled=s.enabled;setText('status',enabled?'온라인 접속 가능':'온라인 서버 미활성');if(!enabled)setText('joinMsg','이 서버의 온라인 기능이 아직 활성화되지 않았습니다. 솔로 플레이는 그대로 이용할 수 있습니다.');}catch{setText('status','서버 연결 실패');} $('connect').disabled=!(user&&enabled);}
-onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('logout').hidden=!u;$('connect').disabled=!(u&&enabled);if(u&&enabled)setText('joinMsg','Google 계정 확인 완료. 친구 방 코드를 입력하세요.');});
+async function check(){
+ enabled=false;$('connect').disabled=true;$('login').disabled=true;setText('status','서버 확인 중');
+ try{
+  const r=await fetch('/online/status',{cache:'no-store'});if(!r.ok)throw Error('status');const s=await r.json();if(typeof s.enabled!=='boolean')throw Error('status');
+  enabled=s.enabled;
+  setText('status',enabled?'온라인 접속 가능':'온라인 서버 미활성');
+  if(!enabled)setText('joinMsg',s.reason==='configuration'?'온라인 서버 설정을 확인해야 합니다. 관리자가 설정을 마칠 때까지 같은 공간에서 친구를 볼 수 없습니다.':'온라인 서버가 꺼져 있습니다. 지금은 솔로만 이용할 수 있으며 같은 링크로 들어가도 서로 보이지 않습니다. 관리자에게 온라인 활성화를 요청하세요.');
+  else setText('joinMsg',user?'Google 계정 확인 완료. 친구 방 코드를 입력하세요. 서로 다른 Google 계정을 사용해야 합니다.':'같은 방 코드와 서로 다른 Google 계정으로 접속하세요.');
+ }catch{setText('status','서버 연결 실패');setText('joinMsg','공유 월드 서버 상태를 확인할 수 없습니다. 잠시 후 다시 확인하세요.');}
+ $('retryStatus').hidden=enabled;$('login').disabled=!enabled;$('connect').disabled=!(user&&enabled);
+}
+$('retryStatus').onclick=check;
+onAuthStateChanged(auth,u=>{user=u;$('login').hidden=!!u;$('logout').hidden=!u;$('connect').disabled=!(u&&enabled);if(u&&enabled)setText('joinMsg','Google 계정 확인 완료. 친구 방 코드를 입력하세요. 서로 다른 Google 계정을 사용해야 합니다.');});
 $('login').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>setText('joinMsg',e.message));
 $('logout').onclick=()=>signOut(auth);
 $('connect').onclick=()=>connect();

@@ -29,6 +29,7 @@ const MIME = {
 };
 
 let online=null;
+let onlineDisabledReason=process.env.ONLINE_ENABLED==='1'?'configuration':'disabled';
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/dungeon-data.js') {
@@ -36,7 +37,7 @@ const server = http.createServer((req, res) => {
     res.end(dungeonScript);
     return;
   }
-  if(urlPath==='/online/status'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(online?.status()||{enabled:false,maxPlayers:5}));return;}
+  if(urlPath==='/online/status'){res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(online?.status()||{enabled:false,maxPlayers:5,reason:onlineDisabledReason}));return;}
   if (urlPath === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
