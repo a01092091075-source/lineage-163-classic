@@ -1,0 +1,263 @@
+{
+  "dungeon": "gludio_dungeon",
+  "floors": [
+    {
+      "floor": 1,
+      "name": "본던 1층",
+      "spawns": [
+        {
+          "monster_id": "skeleton",
+          "count": 25,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "skeleton_archer",
+          "count": 15,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "spartoi",
+          "count": 15,
+          "respawn_sec": 35
+        }
+      ]
+    },
+    {
+      "floor": 2,
+      "name": "본던 2층",
+      "spawns": [
+        {
+          "monster_id": "skeleton",
+          "count": 12,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "skeleton_archer",
+          "count": 10,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "ghoul",
+          "count": 10,
+          "respawn_sec": 35
+        },
+        {
+          "monster_id": "shelob",
+          "count": 10,
+          "respawn_sec": 35
+        },
+        {
+          "monster_id": "ungoliant",
+          "count": 8,
+          "respawn_sec": 40
+        },
+        {
+          "monster_id": "bugbear",
+          "count": 8,
+          "respawn_sec": 45
+        }
+      ]
+    },
+    {
+      "floor": 3,
+      "name": "본던 3층",
+      "note": "2층과 구성 동일, 개체수 소폭 증가",
+      "spawns": [
+        {
+          "monster_id": "skeleton",
+          "count": 16,
+          "respawn_sec": 25
+        },
+        {
+          "monster_id": "skeleton_archer",
+          "count": 14,
+          "respawn_sec": 25
+        },
+        {
+          "monster_id": "ghoul",
+          "count": 14,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "shelob",
+          "count": 14,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "ungoliant",
+          "count": 12,
+          "respawn_sec": 35
+        },
+        {
+          "monster_id": "bugbear",
+          "count": 12,
+          "respawn_sec": 40
+        }
+      ]
+    },
+    {
+      "floor": 4,
+      "name": "본던 4층",
+      "spawns": [
+        {
+          "monster_id": "skeleton",
+          "count": 10,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "skeleton_archer",
+          "count": 8,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "ghoul",
+          "count": 12,
+          "respawn_sec": 35
+        },
+        {
+          "monster_id": "shelob",
+          "count": 12,
+          "respawn_sec": 35
+        },
+        {
+          "monster_id": "ungoliant",
+          "count": 12,
+          "respawn_sec": 40
+        },
+        {
+          "monster_id": "bugbear",
+          "count": 12,
+          "respawn_sec": 45
+        },
+        {
+          "monster_id": "cerberus",
+          "count": 10,
+          "respawn_sec": 50
+        }
+      ]
+    },
+    {
+      "floor": 5,
+      "name": "본던 5층",
+      "note": "4층과 구성 동일, 개체수 소폭 증가",
+      "spawns": [
+        {
+          "monster_id": "skeleton",
+          "count": 14,
+          "respawn_sec": 25
+        },
+        {
+          "monster_id": "skeleton_archer",
+          "count": 12,
+          "respawn_sec": 25
+        },
+        {
+          "monster_id": "ghoul",
+          "count": 16,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "shelob",
+          "count": 16,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "ungoliant",
+          "count": 16,
+          "respawn_sec": 35
+        },
+        {
+          "monster_id": "bugbear",
+          "count": 16,
+          "respawn_sec": 40
+        },
+        {
+          "monster_id": "cerberus",
+          "count": 14,
+          "respawn_sec": 45
+        }
+      ]
+    },
+    {
+      "floor": 6,
+      "name": "본던 6층",
+      "note": "해골/해골궁수 제외, 킹버그베어 추가",
+      "spawns": [
+        {
+          "monster_id": "ghoul",
+          "count": 14,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "shelob",
+          "count": 14,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "ungoliant",
+          "count": 16,
+          "respawn_sec": 35
+        },
+        {
+          "monster_id": "bugbear",
+          "count": 18,
+          "respawn_sec": 40
+        },
+        {
+          "monster_id": "cerberus",
+          "count": 16,
+          "respawn_sec": 45
+        },
+        {
+          "monster_id": "king_bugbear",
+          "count": 10,
+          "respawn_sec": 60
+        }
+      ]
+    },
+    {
+      "floor": 7,
+      "name": "본던 7층",
+      "note": "6층 일반몹 구성 동일 + 보스 데스나이트 출몰",
+      "spawns": [
+        {
+          "monster_id": "ghoul",
+          "count": 14,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "shelob",
+          "count": 14,
+          "respawn_sec": 30
+        },
+        {
+          "monster_id": "ungoliant",
+          "count": 16,
+          "respawn_sec": 35
+        },
+        {
+          "monster_id": "bugbear",
+          "count": 18,
+          "respawn_sec": 40
+        },
+        {
+          "monster_id": "cerberus",
+          "count": 16,
+          "respawn_sec": 45
+        },
+        {
+          "monster_id": "king_bugbear",
+          "count": 12,
+          "respawn_sec": 60
+        }
+      ],
+      "boss_spawn": {
+        "monster_id": "death_knight",
+        "max_alive": 1,
+        "respawn_min_sec": 14400,
+        "respawn_max_sec": 21600,
+        "broadcast_message": "본던 7층 어딘가에서 데스나이트의 강력한 기운이 느껴집니다."
+      }
+    }
+  ]
+}

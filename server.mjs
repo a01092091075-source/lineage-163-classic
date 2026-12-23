@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const pubDir = path.join(__dirname, 'public');
 const PORT = Number(process.env.PORT) || 8080;
+await import('./public/dungeon-rules.js');
+const dungeonMonsters = JSON.parse(fs.readFileSync(path.join(pubDir,'data/monsters.json'),'utf8'));
+const dungeonSpawns = JSON.parse(fs.readFileSync(path.join(pubDir,'data/spawn_table.json'),'utf8'));
+globalThis.DungeonRules.validate(dungeonMonsters,dungeonSpawns);
+const dungeonScript = 'window.GLUDIO_DATA = '+JSON.stringify({monsters:dungeonMonsters,spawns:dungeonSpawns})+';';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -25,6 +30,11 @@ const MIME = {
 
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
+  if (urlPath === '/dungeon-data.js') {
+    res.writeHead(200, {'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache'});
+    res.end(dungeonScript);
+    return;
+  }
   if (urlPath === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');

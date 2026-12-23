@@ -16,6 +16,8 @@
   <script src="/real_assets.js?v=8"></script>
   <script src="/maps/maps_meta.js?v=2"></script>
   <script src="/classic-navigation.js?v=1"></script>
+  <script src="/dungeon-rules.js?v=1"></script>
+  <script src="/dungeon-data.js"></script>
   <style>
     #modal-create {position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(6,7,9,.95);padding:12px}
     #modal-create.hidden {display:none!important}
@@ -23,9 +25,11 @@
 
     body.archive-rules #btn-auto, body.archive-rules #sel-pot, body.archive-rules label:has(#sel-pot),
     body.archive-rules [data-win="win-gm"], body.archive-rules [data-qcmd],
-    body.archive-rules #map-jump, body.archive-rules #btn-boss-spawn, body.archive-rules #btn-open-sell,
+    body.archive-rules #btn-boss-spawn, body.archive-rules #btn-open-sell,
     body.archive-rules #btn-bulk-sell { display: none !important; }
     body.archive-rules #ui-boss-prog { display:none; }
+    body.archive-rules.dungeon-boss #ui-boss-prog { display:inline; }
+    body.dungeon-boss #btn-boss-spawn { display:none; }
 
     * { box-sizing: border-box; user-select: none; }
     html, body {
@@ -559,7 +563,6 @@
     </div>
     <canvas id="mm-canvas" width="144" height="144" class="border border-[#453828] bg-[#07080a]"></canvas>
     <div class="flex items-center gap-1 w-full">
-      <select id="map-jump" class="flex-1 bg-[#0b0a08] border border-[#5c4a34] text-amber-200 px-1 py-0.5 text-xs focus:outline-none"></select>
       <button id="btn-boss-spawn" class="l1-btn l1-btn-red px-1.5 py-0.5">보스</button>
     </div>
   </div>
@@ -607,7 +610,7 @@
       <div id="chat-scroll" class="scroll-thin space-y-0.5"></div>
       <form id="chat-bar" autocomplete="off">
         <span class="px-2 py-1 text-amber-400 font-mono font-bold">&gt;</span>
-        <input id="chat-inp" type="text" placeholder="채팅 또는 GM명령 (.도움말 .6검4셋 .레벨 52 .변신 .축데이 .소환 .배표)" class="flex-1 min-w-0 bg-transparent text-[#f3e9d2] py-1 font-mono focus:outline-none" />
+        <input id="chat-inp" type="text" placeholder="채팅 또는 GM명령 (.도움말 .6검4셋 .레벨 52 .변신 .축데이 .소환)" class="flex-1 min-w-0 bg-transparent text-[#f3e9d2] py-1 font-mono focus:outline-none" />
         <button type="submit" class="l1-btn l1-btn-gold px-2.5">입력</button>
       </form>
     </div>
@@ -744,7 +747,7 @@
     <div class="p-2.5 space-y-2 max-h-[64vh] overflow-y-auto scroll-thin">
       <div class="flex justify-between items-center gap-1 flex-wrap">
         <div class="flex gap-1 flex-wrap" id="shop-flt">
-          <button class="l1-btn l1-btn-gold px-2 py-0.5" data-sf="consumable">물약/랜턴/배표</button>
+          <button class="l1-btn l1-btn-gold px-2 py-0.5" data-sf="consumable">물약/랜턴</button>
           <button class="l1-btn px-2 py-0.5" data-sf="scroll">주문서</button>
           <button class="l1-btn px-2 py-0.5" data-sf="book">마법서</button>
           <button class="l1-btn px-2 py-0.5" data-sf="equip">장비</button>
@@ -842,7 +845,6 @@
         <button type="button" class="l1-btn px-1.5 py-0.5 text-[11px]" data-qcmd=".레벨 7">.레벨 7</button>
         <button type="button" class="l1-btn px-1.5 py-0.5 text-[11px]" data-qcmd=".레벨 52">.레벨 52</button>
         <button type="button" class="l1-btn px-1.5 py-0.5 text-[11px]" data-qcmd=".변신">.변신</button>
-        <button type="button" class="l1-btn px-1.5 py-0.5 text-[11px]" data-qcmd=".배표">.배표</button>
         <button type="button" class="l1-btn px-1.5 py-0.5 text-[11px]" data-qcmd=".도움말">.도움말</button>
       </div>
       <div id="chat-pop-scroll" class="l1-inset scroll-thin space-y-0.5 flex-1"></div>
@@ -1273,6 +1275,8 @@
       '늑대인간': 'lycan',
       '흑기사 대장 (커츠 부하)': 'blackknight',
       '해골': 'skeleton',
+      '해골궁수': 'skeleton', // Existing atlas has no distinct archer sprite; ranged combat is separate.
+      '킹버그베어': 'kingbugbear',
       '구울': 'ghoul',
       '스파토이': 'spartoi',
       '스파토이 정예': 'spartoi',
@@ -1548,8 +1552,9 @@
       food_meat:  { id: 'food_meat', name: '괴물눈 고기', type: 'consumable', food: 45, wt: 1, price: 40, icon: '🥩', desc: '포만감 +45%' },
       whetstone:  { id: 'whetstone', name: '숫돌', type: 'consumable', repair: true, wt: 2, price: 350, icon: '🪨', desc: '기념품/예비용 숫돌 (무기 비손상 적용됨)' },
       lantern:    { id: 'lantern', name: '랜턴 (등불)', type: 'consumable', buff: 'light', dur: 600, wt: 2, price: 150, icon: '🏮', desc: '10분간 밤·던전 시야 밝힘' },
-      boat_ticket:{ id: 'boat_ticket', name: '글루딘행 승선권 (배표)', type: 'consumable', ticket: true, wt: 0.2, price: 500, icon: '🎫', desc: '선착장 정기선 탑승 시 사용' },
+      boat_ticket:{ id: 'boat_ticket', name: '글루딘행 승선권 (배표)', type: 'consumable', ticket: true, wt: 0.2, price: 500, icon: '🎫', desc: '기존 보유품 · 이동 불가' },
 
+      scr_btel: { id:'scr_btel',name:'축복받은 순간이동 주문서',type:'scroll',action:'blessed_tel',wt:0.1,price:500,icon:'✨',desc:'선택한 지역으로 이동' },
       scr_tel:    { id: 'scr_tel', name: '순간이동 주문서', type: 'scroll', action: 'tel', wt: 0.1, price: 120, icon: '🌀', desc: '랜덤 좌표 이동 (해저터널 불가!)' },
       scr_ret:    { id: 'scr_ret', name: '귀환 주문서', type: 'scroll', action: 'ret', wt: 0.1, price: 180, icon: '🏠', desc: '가장 가까운 마을로 귀환' },
       scr_morph:  { id: 'scr_morph', name: '변신 주문서', type: 'scroll', action: 'morph', wt: 0.1, price: 1000, icon: '🎭', desc: '5분간 고전 몬스터 변신' },
@@ -1571,8 +1576,8 @@
       scr_gd2:    { id: 'scr_gd2', name: '본던 2층 이동 주문서', type: 'scroll', warpTo: 'gludio_d2', wt: 0.1, price: 800, icon: '🌀', desc: '글루디오 던전 2층 즉시 이동' },
       scr_gd3:    { id: 'scr_gd3', name: '본던 3층 이동 주문서', type: 'scroll', warpTo: 'gludio_d3', wt: 0.1, price: 1000, icon: '🌀', desc: '글루디오 던전 3층 즉시 이동' },
       scr_gd4:    { id: 'scr_gd4', name: '본던 4층 이동 주문서', type: 'scroll', warpTo: 'gludio_d4', wt: 0.1, price: 1300, icon: '🌀', desc: '글루디오 던전 4층 즉시 이동' },
-      scr_gd5:    { id: 'scr_gd5', name: '본던 5층 이동 주문서', type: 'scroll', warpTo: 'gludio_d5', wt: 0.1, price: 1600, icon: '🌀', desc: '글루디오 던전 5층(카스파방) 즉시 이동' },
-      scr_gd6:    { id: 'scr_gd6', name: '본던 6층 이동 주문서', type: 'scroll', warpTo: 'gludio_d6', wt: 0.1, price: 2000, icon: '🌀', desc: '글루디오 던전 6층(흑장로방) 즉시 이동' },
+      scr_gd5:    { id: 'scr_gd5', name: '본던 5층 이동 주문서', type: 'scroll', warpTo: 'gludio_d5', wt: 0.1, price: 1600, icon: '🌀', desc: '글루디오 던전 5층 즉시 이동' },
+      scr_gd6:    { id: 'scr_gd6', name: '본던 6층 이동 주문서', type: 'scroll', warpTo: 'gludio_d6', wt: 0.1, price: 2000, icon: '🌀', desc: '글루디오 던전 6층 즉시 이동' },
       scr_gd7:    { id: 'scr_gd7', name: '본던 7층 이동 주문서', type: 'scroll', warpTo: 'gludio_d7', wt: 0.1, price: 2500, icon: '🌀', desc: '글루디오 던전 7층(데스방) 즉시 이동' },
 
       bk_shield:  { id: 'bk_shield', name: '마법서 (실드)', type: 'book', spellId: 'sp_shield', wt: 1, price: 1500, icon: '📘', desc: '1단계 실드 습득' },
@@ -1647,14 +1652,11 @@
           { x: 18, y: 11, w: 3, h: 2.5, roof: '#115e59', label: '말하는 섬 여관' }
         ],
         npcs: [
-          { id: 'n_pan', name: '판도라 (잡화·상점)', role: 'shop', x: 15.5, y: 17.5, body: '#7c2d12', trim: '#fbbf24', hat: 'hood', shout: '물약·랜턴·배표 팝니다!' },
+          { id: 'n_pan', name: '판도라 (잡화·상점)', role: 'shop', x: 15.5, y: 17.5, body: '#7c2d12', trim: '#fbbf24', hat: 'hood', shout: '물약·랜턴·이동 주문서 팝니다!' },
           { id: 'n_dor', name: '도린 (창고지기)', role: 'ware', x: 23, y: 17.5, body: '#374151', trim: '#9ca3af', hat: 'hood', shout: '무게 50% 넘으면 맡기세요~' },
           { id: 'n_inn', name: '시리아 (여관/회복)', role: 'heal', x: 19, y: 14.5, body: '#0f766e', trim: '#5eead4', hat: 'hood', shout: '무료 HP/MP 회복 + 헤이스트!' },
-          { id: 'n_ferry', name: '선착장 관리인 (글루딘행 배)', role: 'ferry', to: 'gludin', tx: 8, ty: 20, x: 7, y: 20, body: '#1e40af', trim: '#fde047', hat: 'hood', shout: '글루딘행 정기선! 배표 500A!' },
+          { id: 'n_ferry', name: '선착장 관리인', role: 'ferry', to: 'gludin', tx: 8, ty: 20, x: 7, y: 20, body: '#1e40af', trim: '#fde047', hat: 'hood', shout: '지역 이동은 주문서를 사용하세요.' },
           { id: 'n_gd1', name: '말하는 섬 경비병', role: 'guard', x: 13, y: 20, body: '#475569', trim: '#e2e8f0', hat: 'helm', shield: true }
-        ],
-        portals: [
-          { x: 19, y: 34, label: '⬇ 말하는 섬 필드 (오크/늑인/말던 입구)', to: 'ti_field', tx: 19, ty: 7 }
         ],
         mobs: [
           { name: '허수아비', lv: 1, size: 'small', hp: 45, atk: 0, def: 0, exp: 32, adena: [10, 25], passive: true, maxExpLv: 5, spawnBox: [26, 16, 35, 25], drops: [['food_meat', 0.3], ['pot_red', 0.025]] }
@@ -1665,9 +1667,6 @@
         id: 'ti_field', name: '말하는 섬 필드', safe: false, dark: false, canTel: true, theme: 'field',
         baseCoord: [32480, 32990], spawn: [19, 8], maxMobs: 12, bossKills: 14,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 5, label: '⬆ 말하는 섬 마을로', to: 'ti_village', tx: 19, ty: 32 }
-        ],
         mobs: [
           { name: '오크', lv: 4, size: 'small', hp: 78, atk: 8, def: 1, exp: 52, adena: [25, 55], body: '#4d7c0f', skin: '#65a30d', hat: 'hood', drops: [] },
           { name: '난쟁이', lv: 6, size: 'small', hp: 105, atk: 11, def: 2, exp: 75, adena: [45, 85], body: '#78350f', trim: '#cbd5e1', hat: 'helm', drops: [['pot_red', 0.025], ['ar_helm_kn', 0.03]] },
@@ -1682,9 +1681,6 @@
         id: 'ti_d1', name: '말하는 섬 던전 1층 (말던1)', safe: false, dark: true, canTel: true, theme: 'dung', layout: 'tid1',
         baseCoord: [32720, 32760], spawn: [19, 31], maxMobs: 12, bossKills: 14,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 말하는 섬 마을로', to: 'ti_village', tx: 19, ty: 20 }
-        ],
         mobs: [
           { name: '해골', lv: 8, size: 'small', hp: 115, atk: 12, def: 2, exp: 84, adena: [45, 85], undead: true, body: '#64748b', hat: 'skull', drops: [['pot_red', 0.035]] },
           { name: '구울', lv: 12, size: 'small', hp: 185, atk: 18, def: 4, exp: 135, adena: [50, 100], undead: true, body: '#15803d', skin: '#4ade80', hat: 'hood', drops: [['pot_orange', 0.025], ['pot_blue', 0.012], ['scr_zel', 0.04], ['scr_dai', 0.035], ['bk_gheal', 0.025]] },
@@ -1699,9 +1695,6 @@
         id: 'ti_d2', name: '말하는 섬 던전 2층 (바포방)', safe: false, dark: true, canTel: true, theme: 'dung', layout: 'tid2',
         baseCoord: [32750, 32820], spawn: [19, 31], maxMobs: 12, bossKills: 14,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 말하는 섬 마을로', to: 'ti_village', tx: 19, ty: 20 }
-        ],
         mobs: [
           { name: '웅골리언트', lv: 17, size: 'large', hp: 310, atk: 26, def: 6, exp: 240, adena: [50, 100], body: '#44403c', trim: '#a8a29e', hat: 'hood', drops: [['pot_orange', 0.03], ['pot_green', 0.014], ['scr_zel', 0.055], ['scr_dai', 0.04], ['ar_arm_elven', 0.038], ['ar_shd_elven', 0.038]] },
           { name: '버그베어', lv: 22, size: 'large', hp: 480, atk: 36, def: 9, exp: 390, adena: [75, 130], body: '#78350f', trim: '#fb923c', hat: 'hood', drops: [['pot_orange', 0.032], ['pot_green', 0.015], ['pot_brave', 0.016], ['scr_dai', 0.06], ['scr_zel', 0.055], ['wp_2hand', 0.025]] }
@@ -1715,9 +1708,6 @@
         id: 'tunnel', name: '해저터널 (텔 불가 · 말던2↔본던7)', safe: false, dark: true, canTel: false, theme: 'tunnel', layout: 'tunnel',
         baseCoord: [32770, 32740], spawn: [19, 32], maxMobs: 10, bossKills: 999,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 말하는 섬 마을로', to: 'ti_village', tx: 19, ty: 20 }
-        ],
         mobs: [
           { name: '크랩맨', lv: 23, size: 'large', hp: 510, atk: 38, def: 10, exp: 420, adena: [100, 175], body: '#0e7490', trim: '#67e8f9', hat: 'hood', drops: [['pot_orange', 0.032], ['ar_arm_scale', 0.04]] },
           { name: '셀로브', lv: 25, size: 'large', hp: 590, atk: 42, def: 11, exp: 490, adena: [100, 175], body: '#3f3f46', trim: '#a1a1aa', hat: 'hood', drops: [['pot_clear', 0.022], ['ar_clk_mr', 0.038], ['scr_zel', 0.05]] }
@@ -1735,10 +1725,7 @@
           { id: 'g_pan', name: '글루딘 상인', role: 'shop', x: 17.5, y: 17.5, body: '#7c2d12', trim: '#fbbf24', hat: 'hood', shout: '던전 이동 주문서·물약 팝니다!' },
           { id: 'g_dor', name: '글루딘 창고지기', role: 'ware', x: 24.5, y: 17.5, body: '#374151', trim: '#9ca3af', hat: 'hood' },
           { id: 'g_inn', name: '글루딘 여관주인', role: 'heal', x: 20, y: 15, body: '#0f766e', trim: '#5eead4', hat: 'hood' },
-          { id: 'g_ferry', name: '말섬행 선착장 배', role: 'ferry', to: 'ti_village', tx: 9, ty: 20, x: 7, y: 20, body: '#1e40af', trim: '#fde047', hat: 'hood', shout: '말하는 섬행 배 출항! 배표 500A!' }
-        ],
-        portals: [
-          { x: 32, y: 20, label: '➡ 글루디오 필드', to: 'gludio_field', tx: 8, ty: 20 }
+          { id: 'g_ferry', name: '선착장 관리인', role: 'ferry', to: 'ti_village', tx: 9, ty: 20, x: 7, y: 20, body: '#1e40af', trim: '#fde047', hat: 'hood', shout: '지역 이동은 주문서를 사용하세요.' }
         ],
         mobs: [], boss: null
       },
@@ -1746,10 +1733,6 @@
         id: 'gludio_field', name: '글루디오 필드', safe: false, dark: false, canTel: true, theme: 'gfield',
         baseCoord: [32690, 32785], spawn: [8, 20], maxMobs: 14, bossKills: 15,
         buildings: [], npcs: [],
-        portals: [
-          { x: 6, y: 20, label: '⬅ 글루딘 마을로', to: 'gludin', tx: 30, ty: 20 },
-          { x: 19, y: 34, label: '⬇ 윈다우드 사막', to: 'desert', tx: 19, ty: 7 }
-        ],
         mobs: [
           { name: '고블린', lv: 7, size: 'small', hp: 110, atk: 12, def: 2, exp: 78, adena: [45, 85], body: '#365314', drops: [] },
           { name: '코볼트', lv: 10, size: 'small', hp: 145, atk: 15, def: 3, exp: 112, adena: [50, 100], body: '#78350f', drops: [] },
@@ -1765,9 +1748,6 @@
         id: 'desert', name: '윈다우드 사막', safe: false, dark: false, canTel: true, theme: 'desert',
         baseCoord: [32760, 33150], spawn: [19, 7], maxMobs: 14, bossKills: 15,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 5, label: '⬆ 글루디오 필드로', to: 'gludio_field', tx: 19, ty: 32 }
-        ],
         mobs: [
           { name: '스콜피온', lv: 16, size: 'small', hp: 290, atk: 25, def: 6, exp: 225, adena: [50, 100], drops: [['pot_orange', 0.028], ['pot_brave', 0.012], ['ar_bts_steel', 0.03]] },
           { name: '코카트리스', lv: 20, size: 'large', hp: 420, atk: 33, def: 8, exp: 340, adena: [75, 130], drops: [['pot_orange', 0.03], ['ar_clk_mr', 0.035], ['wp_crossbow', 0.03]] },
@@ -1782,9 +1762,6 @@
         id: 'ant_d1', name: '사막 던전 1층 (개미굴)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant1',
         baseCoord: [32790, 32795], spawn: [19, 8], maxMobs: 14, bossKills: 999,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 5, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
         mobs: [
           { name: '거대 개미', lv: 18, size: 'small', hp: 340, atk: 28, def: 7, exp: 265, adena: [75, 130], drops: [['pot_orange', 0.028], ['scr_tel', 0.12], ['ar_shd_elven', 0.035]] },
           { name: '거대 병정개미', lv: 23, size: 'large', hp: 540, atk: 40, def: 10, exp: 450, adena: [100, 175], drops: [['pot_clear', 0.022], ['ar_arm_scale', 0.05], ['wp_damascus', 0.035], ['wp_crossbow', 0.03], ['scr_zel', 0.04]] }
@@ -1795,9 +1772,6 @@
         id: 'ant_d2', name: '사막 던전 2층 (개미굴)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant2',
         baseCoord: [32830, 32820], spawn: [19, 8], maxMobs: 14, bossKills: 999,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 5, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
         mobs: [
           { name: '거대 개미', lv: 20, size: 'small', hp: 380, atk: 32, def: 8, exp: 310, adena: [75, 130], drops: [['pot_orange', 0.03], ['ar_shd_elven', 0.035]] },
           { name: '거대 병정개미', lv: 26, size: 'large', hp: 640, atk: 48, def: 12, exp: 560, adena: [100, 175], drops: [['pot_clear', 0.028], ['ar_shd_refl', 0.035], ['wp_crossbow', 0.038], ['scr_dai', 0.045]] }
@@ -1808,9 +1782,6 @@
         id: 'ant_d3', name: '사막 던전 3층 (개미굴)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant1',
         baseCoord: [32850, 32840], spawn: [19, 8], maxMobs: 14, bossKills: 999,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 5, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
         mobs: [
           { name: '거대 병정개미', lv: 28, size: 'large', hp: 740, atk: 54, def: 13, exp: 680, adena: [145, 225], drops: [['pot_clear', 0.03], ['scr_dai', 0.055], ['scr_zel', 0.055], ['ar_shd_refl', 0.04], ['wp_crossbow', 0.04]] },
           { name: '스콜피온', lv: 26, size: 'small', hp: 560, atk: 44, def: 11, exp: 520, adena: [100, 175], drops: [['pot_clear', 0.025], ['pot_brave', 0.016], ['ar_bts_steel', 0.038]] }
@@ -1821,9 +1792,6 @@
         id: 'ant_d4', name: '사막 던전 4층 (여왕개미방)', safe: false, dark: true, canTel: true, theme: 'ant', layout: 'ant2',
         baseCoord: [32870, 32860], spawn: [19, 8], maxMobs: 12, bossKills: 14,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 5, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
         mobs: [
           { name: '거대 병정개미', lv: 30, size: 'large', hp: 820, atk: 58, def: 14, exp: 760, adena: [145, 225], drops: [['pot_clear', 0.032], ['scr_bdai', 0.045], ['scr_bzel', 0.042], ['ar_shd_refl', 0.045], ['wp_crossbow', 0.042]] },
           { name: '바실리스크', lv: 30, size: 'large', hp: 780, atk: 56, def: 13, exp: 720, adena: [145, 225], drops: [['pot_clear', 0.03], ['scr_zel', 0.06], ['ar_arm_elven', 0.045], ['ar_helm_mr', 0.038]] }
@@ -1837,111 +1805,96 @@
         id: 'gludio_d1', name: '글루디오 던전 1층 (본던1)', safe: false, dark: true, canTel: true, theme: 'dung', layout: 'hall',
         baseCoord: [32810, 32720], spawn: [19, 32], maxMobs: 12, bossKills: 999,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
-        mobs: [
-          { name: '해골', lv: 10, size: 'small', hp: 145, atk: 14, def: 3, exp: 110, adena: [50, 100], undead: true, drops: [['pot_red', 0.035]] },
-          { name: '오크 좀비', lv: 13, size: 'small', hp: 205, atk: 19, def: 4, exp: 155, adena: [50, 100], undead: true, drops: [['pot_orange', 0.024], ['ar_bts_steel', 0.035], ['bk_enwep', 0.028]] },
-          { name: '구울', lv: 15, size: 'small', hp: 245, atk: 22, def: 5, exp: 185, adena: [50, 100], undead: true, drops: [['pot_orange', 0.028], ['pot_blue', 0.014], ['scr_zel', 0.045], ['scr_dai', 0.04], ['bk_gheal', 0.03]] }
-        ],
-        boss: null
+        mobs: [], boss: null
       },
       gludio_d2: {
         id: 'gludio_d2', name: '글루디오 던전 2층 (본던2)', safe: false, dark: true, canTel: true, theme: 'dung', layout: 'cross',
         baseCoord: [32790, 32740], spawn: [19, 32], maxMobs: 13, bossKills: 999,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
-        mobs: [
-          { name: '구울', lv: 16, size: 'small', hp: 270, atk: 24, def: 6, exp: 210, adena: [50, 100], undead: true, drops: [['pot_orange', 0.03], ['pot_blue', 0.015], ['scr_zel', 0.05], ['scr_dai', 0.042], ['bk_gheal', 0.032]] },
-          { name: '해골 도끼병', lv: 18, size: 'small', hp: 320, atk: 28, def: 7, exp: 255, adena: [75, 130], undead: true, drops: [['pot_orange', 0.028], ['ar_arm_bronze', 0.045], ['wp_damascus', 0.032], ['ar_arm_scale', 0.038]] },
-          { name: '스파토이', lv: 20, size: 'small', hp: 370, atk: 32, def: 8, exp: 300, adena: [75, 130], undead: true, drops: [['pot_orange', 0.03], ['ar_arm_bronze', 0.06], ['bk_turn', 0.035], ['wp_rapier', 0.032]] }
-        ],
-        boss: null
+        mobs: [], boss: null
       },
       gludio_d3: {
         id: 'gludio_d3', name: '글루디오 던전 3층 (본던3)', safe: false, dark: true, canTel: true, theme: 'crypt', layout: 'crypt',
         baseCoord: [32770, 32760], spawn: [19, 32], maxMobs: 13, bossKills: 999,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
-        mobs: [
-          { name: '스파토이', lv: 21, size: 'small', hp: 410, atk: 34, def: 9, exp: 340, adena: [75, 130], undead: true, drops: [['pot_orange', 0.03], ['ar_arm_bronze', 0.065], ['bk_turn', 0.035], ['wp_crossbow', 0.03]] },
-          { name: '해골 창병', lv: 23, size: 'small', hp: 465, atk: 39, def: 10, exp: 395, adena: [100, 175], undead: true, drops: [['pot_clear', 0.02], ['ar_arm_bronze', 0.045], ['bk_haste', 0.035], ['wp_2hand', 0.025]] },
-          { name: '버그베어', lv: 25, size: 'large', hp: 560, atk: 44, def: 11, exp: 480, adena: [100, 175], drops: [['pot_clear', 0.024], ['pot_brave', 0.016], ['scr_dai', 0.06], ['scr_zel', 0.055], ['wp_2hand', 0.032]] }
-        ],
-        boss: null
+        mobs: [], boss: null
       },
       gludio_d4: {
         id: 'gludio_d4', name: '글루디오 던전 4층 (본던4)', safe: false, dark: true, canTel: true, theme: 'crypt', layout: 'maze',
         baseCoord: [32760, 32785], spawn: [19, 32], maxMobs: 14, bossKills: 999,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
-        mobs: [
-          { name: '버그베어', lv: 26, size: 'large', hp: 620, atk: 47, def: 12, exp: 540, adena: [100, 175], drops: [['pot_clear', 0.026], ['pot_brave', 0.016], ['scr_dai', 0.06], ['scr_zel', 0.058], ['ar_arm_scale', 0.055]] },
-          { name: '웅골리언트', lv: 27, size: 'large', hp: 670, atk: 50, def: 12, exp: 590, adena: [145, 225], drops: [['pot_clear', 0.026], ['scr_zel', 0.06], ['scr_dai', 0.048], ['ar_clk_mr', 0.04], ['ar_arm_elven', 0.045]] },
-          { name: '임프', lv: 24, size: 'small', hp: 480, atk: 42, def: 10, exp: 420, adena: [100, 175], drops: [['pot_blue', 0.035], ['scr_tel', 0.16], ['bk_erupt', 0.038]] }
-        ],
-        boss: null
+        mobs: [], boss: null
       },
       gludio_d5: {
-        id: 'gludio_d5', name: '글루디오 던전 5층 (본던5 · 카스파방)', safe: false, dark: true, canTel: true, theme: 'crypt', layout: 'ring',
+        id: 'gludio_d5', name: '글루디오 던전 5층 (본던5)', safe: false, dark: true, canTel: true, theme: 'crypt', layout: 'ring',
         baseCoord: [32785, 32750], spawn: [19, 32], maxMobs: 13, bossKills: 14,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
-        mobs: [
-          { name: '켈베로스', lv: 29, size: 'large', hp: 780, atk: 56, def: 13, exp: 720, adena: [145, 225], drops: [['pot_clear', 0.03], ['pot_brave', 0.02], ['bk_erupt', 0.032], ['scr_dai', 0.05]] },
-          { name: '웅골리언트', lv: 30, size: 'large', hp: 820, atk: 58, def: 14, exp: 760, adena: [145, 225], drops: [['pot_clear', 0.03], ['scr_zel', 0.06], ['scr_bzel', 0.038], ['ar_shd_refl', 0.032], ['ar_clk_mr', 0.04]] },
-          { name: '킹 버그베어', lv: 32, size: 'large', hp: 1020, atk: 64, def: 15, exp: 980, adena: [150, 250], drops: [['pot_clear', 0.032], ['pot_brave', 0.02], ['scr_dai', 0.075], ['scr_zel', 0.07], ['scr_bdai', 0.045], ['scr_bzel', 0.042], ['wp_katana', 0.035], ['wp_2hand', 0.04], ['ar_glv_pow', 0.038]] }
-        ],
-        boss: {
-          name: '카스파', lv: 35, size: 'small', hp: 4200, atk: 76, def: 16, exp: 4800, adena: [380, 650],
-          drops: [['scr_bdai', 0.75], ['scr_bzel', 0.75], ['bk_fheal', 0.45], ['wp_power_stf', 0.45], ['ar_helm_mr', 0.5], ['ar_clk_mr', 0.45]]
-        }
+        mobs: [], boss: null
       },
       gludio_d6: {
-        id: 'gludio_d6', name: '글루디오 던전 6층 (본던6 · 흑장로방)', safe: false, dark: true, canTel: true, theme: 'arena', layout: 'fort',
+        id: 'gludio_d6', name: '글루디오 던전 6층 (본던6)', safe: false, dark: true, canTel: true, theme: 'arena', layout: 'fort',
         baseCoord: [32795, 32735], spawn: [19, 32], maxMobs: 13, bossKills: 15,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 35, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
-        mobs: [
-          { name: '스파토이 정예', lv: 30, size: 'small', hp: 760, atk: 55, def: 14, exp: 730, adena: [145, 225], undead: true, drops: [['pot_clear', 0.03], ['ar_arm_bronze', 0.07], ['wp_katana', 0.035], ['wp_crossbow', 0.032]] },
-          { name: '흑기사', lv: 33, size: 'small', hp: 1060, atk: 66, def: 16, exp: 1040, adena: [150, 250], drops: [['pot_clear', 0.032], ['scr_bdai', 0.045], ['scr_bzel', 0.04], ['ar_arm_elven', 0.05], ['wp_2hand', 0.045], ['wp_katana', 0.035]] },
-          { name: '킹 버그베어', lv: 34, size: 'large', hp: 1180, atk: 68, def: 16, exp: 1150, adena: [150, 250], drops: [['pot_clear', 0.034], ['scr_dai', 0.075], ['scr_zel', 0.07], ['scr_bdai', 0.045], ['scr_bzel', 0.045], ['ar_glv_pow', 0.04], ['wp_2hand', 0.042]] }
-        ],
-        boss: {
-          name: '흑장로', lv: 40, size: 'small', hp: 5600, atk: 88, def: 18, exp: 6400, adena: [380, 650], undead: true,
-          drops: [['scr_bdai', 0.85], ['scr_bzel', 0.85], ['bk_meteor', 0.35], ['bk_fheal', 0.55], ['wp_bapho_stf', 0.32], ['ar_clk_inv', 0.32]]
-        }
+        mobs: [], boss: null
       },
       gludio_d7: {
         id: 'gludio_d7', name: '글루디오 던전 7층 (본던 데스방)', safe: false, dark: true, canTel: true, theme: 'arena', layout: 'arena',
         baseCoord: [32790, 32720], spawn: [19, 10], maxMobs: 13, bossKills: 15,
         buildings: [], npcs: [],
-        portals: [
-          { x: 19, y: 5, label: '⬆ 글루딘 마을로', to: 'gludin', tx: 10, ty: 20 }
-        ],
-        mobs: [
-          { name: '스파토이 정예', lv: 28, size: 'small', hp: 720, atk: 52, def: 13, exp: 680, adena: [145, 225], undead: true, body: '#475569', trim: '#e2e8f0', hat: 'skull', shield: true, drops: [['pot_orange', 0.032], ['ar_arm_bronze', 0.075], ['wp_katana', 0.035], ['wp_crossbow', 0.035]] },
-          { name: '킹 버그베어', lv: 34, size: 'large', hp: 1180, atk: 68, def: 16, exp: 1150, adena: [150, 250], body: '#451a03', trim: '#f59e0b', hat: 'crown', drops: [['pot_clear', 0.03], ['scr_dai', 0.08], ['scr_zel', 0.075], ['scr_bdai', 0.048], ['scr_bzel', 0.045], ['ar_arm_scale', 0.06], ['wp_2hand', 0.048], ['ar_helm_kn', 0.05], ['ar_glv_pow', 0.04]] },
-          { name: '네크로맨서', lv: 38, size: 'small', hp: 1450, atk: 82, def: 18, exp: 1580, adena: [150, 250], undead: true, body: '#312e81', trim: '#c084fc', hat: 'wizard', cape: '#1e1b4b', drops: [['pot_clear', 0.035], ['pot_blue', 0.028], ['scr_bzel', 0.055], ['bk_fheal', 0.042], ['bk_meteor', 0.02], ['wp_mana_staff', 0.045], ['wp_power_stf', 0.035]] }
-        ],
-        boss: {
-          name: '데스나이트', lv: 45, size: 'large', hp: 7200, atk: 102, def: 20, exp: 8400, adena: [500, 900], undead: true, body: '#18181b', trim: '#f59e0b', hat: 'horns', cape: '#7f1d1d',
-          drops: [['scr_bdai', 0.9], ['scr_bzel', 0.9], ['wp_dk_flame', 0.35], ['wp_moonbow', 0.3], ['ar_helm_dk', 0.45], ['ar_arm_dk', 0.42], ['ar_bts_dk', 0.45], ['ar_clk_inv', 0.35], ['bk_meteor', 0.35]]
-        }
+        mobs: [], boss: null
       }
     };
     Object.values(MAPS).forEach(m => { if (m.maxMobs > 0) m.maxMobs = Math.max(2, Math.round(m.maxMobs * 0.8)); });
+    const dungeonData = DungeonRules.validate(GLUDIO_DATA.monsters, GLUDIO_DATA.spawns);
+    // Drop names follow the supplied table. Percentages and quantity ranges are explicit
+    // gameplay defaults since the document does not supply numeric probabilities.
+    const dropIds = {
+      '빨간 물약':'pot_red','주홍 물약':'pot_orange','맑은 물약':'pot_clear','초록 물약':'pot_green','용기의 물약':'pot_brave',
+      '화살':'arrow','순간이동 주문서':'scr_tel','축복받은 순간이동 주문서':'scr_btel','변신 주문서':'scr_morph',
+      '무기 마법 주문서':'scr_dai','갑옷 마법 주문서':'scr_zel','축복받은 무기 마법 주문서':'scr_bdai','축복받은 갑옷 마법 주문서':'scr_bzel',
+      '양손검':'wp_2hand','데스나이트의 불검':'wp_dk_flame','데스나이트의 갑옷':'ar_arm_dk','데스나이트의 투구':'ar_helm_dk',
+      '데스나이트의 부츠':'ar_bts_dk','데스나이트의 장갑':'ar_glv_dk','변신 조종 반지':'ar_rng_morph','순간이동 조종 반지':'ar_rng_tel',
+      '뼈조각':'mat_bone','구울의 손톱':'mat_ghoul_claw','구울의 이빨':'mat_ghoul_tooth','독주머니':'mat_venom',
+      '해골 투구':'ar_helm_skeleton','해골 방패':'ar_shd_skeleton','해골 갑옷':'ar_arm_skeleton','마법서(파이어볼)':'bk_fireball'
+    };
+    const extraEquip=(id,name,slot,ac,price,mythic=false)=>({id,name,slot,ac,price,mythic,wt:6,tier:mythic?6:2,safe:4,type:'equip',dropOnly:true,icon:'🛡'});
+    Object.assign(ITEMS,{
+      ar_helm_skeleton:extraEquip('ar_helm_skeleton','해골 투구','helm',2,1500),
+      ar_shd_skeleton:extraEquip('ar_shd_skeleton','해골 방패','shield',2,1500),
+      ar_arm_skeleton:extraEquip('ar_arm_skeleton','해골 갑옷','armor',4,3500),
+      ar_glv_dk:extraEquip('ar_glv_dk','데스나이트의 장갑','gloves',6,180000,true),
+      ar_rng_tel:{...extraEquip('ar_rng_tel','순간이동 조종 반지','ring',0,120000,true),teleportControl:true},
+      bk_fireball:{id:'bk_fireball',name:'마법서(파이어볼)',type:'book',spellId:'sp_fireball',wt:1,price:12000,dropOnly:true,icon:'📕'}
+    });
+    for(const [id,name] of Object.entries({mat_bone:'뼈조각',mat_ghoul_claw:'구울의 손톱',mat_ghoul_tooth:'구울의 이빨',mat_venom:'독주머니'})){
+      ITEMS[id]={id,name,type:'material',wt:.2,price:50,dropOnly:true,icon:'📦'};
+    }
+    SPELLS.sp_fireball={id:'sp_fireball',tier:3,cls:['wizard','elf'],name:'파이어볼',mp:12,cd:2,icon:'🔥',kind:'aoe',mult:1.8,radius:2.5,desc:'범위 화염 피해'};
+    const rarity={'저확률':.015,'극악':.001,'중저확률':.035,'최상위 희귀':.003};
+    function dungeonTemplate(m){
+      const items=m.drops.filter(v=>!v.startsWith('아데나')).map(v=>{
+        const r=v.match(/\((저확률|극악|중저확률|최상위 희귀)\)$/);
+        const id=dropIds[r?v.slice(0,r.index):v];
+        if(!id||!ITEMS[id])throw Error('Missing drop: '+v);
+        return [id,r?rarity[r[1]]:m.is_boss ? .08 : .10];
+      });
+      return {...m, monsterId:m.id,lv:m.level,atk:m.max_atk,def:-m.ac,undead:m.is_undead,
+        size:['ungoliant','bugbear','cerberus','king_bugbear','death_knight','shelob'].includes(m.id)?'large':'small',
+        drops:items,adena:m.is_boss?[1200,2500]:[m.level*3,m.level*6]};
+    }
+    for(const [floor,f] of dungeonData.floors){
+      const map=MAPS['gludio_d'+floor];
+      map.floorRule=f;
+      map.mobs=f.spawns.map(s=>dungeonTemplate(dungeonData.byId.get(s.monster_id)));
+      map.maxMobs=DungeonRules.slots(f).length;
+      map.boss=f.boss_spawn?dungeonTemplate(dungeonData.byId.get(f.boss_spawn.monster_id)):null;
+    }
+    // All regions still reachable after portal removal; use actual scroll items.
+    for(const map of Object.values(MAPS)){
+      if(Object.values(ITEMS).some(i=>i.warpTo===map.id))continue;
+      const id='scr_map_'+map.id;
+      ITEMS[id]={id,name:map.name+' 이동 주문서',type:'scroll',warpTo:map.id,wt:.1,price:map.id==='ti_field'?50:300,icon:'🌀',desc:map.name+' 이동'};
+    }
 
     const PRESETS = {
       archive: { label: '고전 수동 (1x · 복원 중)', exp: 1, adena: 1, drop: 1, enc: 0 },
@@ -2007,6 +1960,8 @@
           { uid: uid(), itemId: 'pot_red', qty: 5 },
           { uid: uid(), itemId: 'food_meat', qty: 3 },
           { uid: uid(), itemId: 'lantern', qty: 1 },
+          { uid: uid(), itemId: 'scr_map_ti_field', qty: 2 },
+          { uid: uid(), itemId: 'scr_ret', qty: 2 },
           ...(clsKey === 'elf' ? [{ uid: uid(), itemId: 'arrow', qty: 100 }] : [])
         ] : [
           { uid: uid(), itemId: 'pot_red', qty: 35 },
@@ -2017,7 +1972,8 @@
           { uid: uid(), itemId: 'food_meat', qty: 8 },
           { uid: uid(), itemId: 'whetstone', qty: 3 },
           { uid: uid(), itemId: 'lantern', qty: 2 },
-          { uid: uid(), itemId: 'boat_ticket', qty: 2 },
+          { uid: uid(), itemId: 'scr_map_ti_field', qty: 2 },
+          { uid: uid(), itemId: 'scr_map_gludin', qty: 2 },
           { uid: uid(), itemId: 'scr_tel', qty: 8 },
           { uid: uid(), itemId: 'scr_ret', qty: 5 },
           { uid: uid(), itemId: 'scr_morph', qty: 3 },
@@ -2182,6 +2138,7 @@
       if (!MAPS[p.mapId]) p.mapId = 'ti_village';
       if (!Array.isArray(p.warehouse)) p.warehouse = [];
       if (!p.bossRespawnAt || typeof p.bossRespawnAt !== 'object') p.bossRespawnAt = {};
+      if (!p.dungeonDead || typeof p.dungeonDead !== 'object') p.dungeonDead = {};
       sanitizePlayerSpells(p.player);
       if (!Array.isArray(p.accountSlots) || p.accountSlots.length !== 3) {
         p.accountSlots = [snapshotActiveSlot(p), null, null];
@@ -2204,8 +2161,13 @@
       }
       return p;
     }
+    function rememberDungeonBoss() {
+      const liveBoss=state?.mapId==='gludio_d7'&&mobs.find(m=>m.isBoss);
+      if(liveBoss)state.dungeonBoss={hp:liveBoss.hp,x:liveBoss.x,y:liveBoss.y,at:Date.now()};
+    }
     function save() {
       if (!state) return;
+      rememberDungeonBoss();
       syncActiveSlot(state);
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
       if (window.__l163CloudSave) window.__l163CloudSave(state);
@@ -2301,9 +2263,11 @@
 
     function useItem(id) {
       const tpl = ITEMS[id]; if (!tpl) return false;
+      if(tpl.type==='material'){chat('제작 재료입니다. 상점 판매 또는 창고 보관이 가능합니다.');return false;}
       if (tpl.ammo) { chat('화살은 활로 사격할 때 소비됩니다.'); return false; }
       const p = state.player, d = getDerived(), map = MAPS[state.mapId];
 
+      if (tpl.action === 'blessed_tel' || (tpl.action==='tel' && ITEMS[p.equip.ring?.itemId]?.teleportControl)) { openScrollDestination(id); return false; }
       if (tpl.type === 'book') {
         const spTpl = SPELLS[tpl.spellId];
         if (!canUseSpell(p.cls, spTpl)) {
@@ -2325,11 +2289,12 @@
         chat(`🪨 숫돌로 ${fmtItem(d.wepInst)}의 손상을 수리했습니다!`, 'text-emerald-400 font-bold');
         refreshWindows(); save(); return true;
       }
-      if (tpl.action === 'tel' && !map.canTel) {
+      if (['tel','blessed_tel'].includes(tpl.action) && !map.canTel) {
         chat('이곳(해저터널)에서는 순간이동 주문서를 사용할 수 없습니다!', 'text-red-400 font-bold');
         return false;
       }
-      if (tpl.ticket) { chat('서쪽 선착장 관리인 NPC를 클릭하면 배표를 사용해 배에 탑승합니다!', 'text-sky-300'); return false; }
+      if (tpl.ticket) { chat('배표는 이동에 사용할 수 없습니다. 이동 주문서를 사용하세요.', 'text-sky-300'); return false; }
+      if (tpl.warpTo && !MAPS[tpl.warpTo]) return false;
       if (!consumeItem(id, 1)) return false;
 
       if (tpl.healHp) { const b = p.hp; p.hp = Math.min(d.maxHp, p.hp + tpl.healHp); sfx.pot(); spawnFloat(p.x, p.y - 0.5, `+${Math.floor(p.hp - b)}`, '#4ade80'); spawnParticles(p.x, p.y, '#ef4444', 5); }
@@ -2337,14 +2302,13 @@
       else if (tpl.food) { p.food = Math.min(100, p.food + tpl.food); sfx.pot(); spawnFloat(p.x, p.y - 0.5, `만복 +${tpl.food}%`, '#a3e635'); }
       else if (tpl.buff) { p.buffs[tpl.buff] = tpl.dur; sfx.pot(); chat(`[효과] ${tpl.name} 적용 완료`, 'text-emerald-400'); }
       else if (tpl.warpTo) {
-        if (!MAPS[tpl.warpTo]) { chat('이동할 수 없는 던전입니다.', 'text-red-400'); return false; }
-        enterMap(tpl.warpTo);
+        enterMap(tpl.warpTo,undefined,undefined,'scroll');
         sfx.tel();
         spawnParticles(state.player.x, state.player.y, '#38bdf8', 22);
         chat(`[이동 주문서] ${MAPS[tpl.warpTo].name}(으)로 이동했습니다!`, 'text-sky-300 font-bold');
       }
-      else if (tpl.action === 'tel') { const [tx, ty] = findWalkable(state.mapId); p.x = tx; p.y = ty; p.tx = p.x; p.ty = p.y; targetId = null; sfx.tel(); spawnParticles(p.x, p.y, '#38bdf8', 16); }
-      else if (tpl.action === 'ret') { const mainland = /^(gludio|desert|ant_|gludin)/.test(state.mapId); enterMap(mainland ? 'gludin' : 'ti_village'); sfx.tel(); chat(`귀환 주문서로 ${mainland ? '글루딘 마을' : '말하는 섬 마을'}로 이동했습니다.`, 'text-sky-300'); }
+      else if (tpl.action === 'tel') { const [tx, ty] = findWalkable(state.mapId); p.x = tx; p.y = ty; p.tx = p.x; p.ty = p.y; targetId = null; clearIntent(); sfx.tel(); spawnParticles(p.x, p.y, '#38bdf8', 16); }
+      else if (tpl.action === 'ret') { const mainland = /^(gludio|desert|ant_|gludin)/.test(state.mapId); enterMap(mainland ? 'gludin' : 'ti_village',undefined,undefined,'scroll'); sfx.tel(); chat(`귀환 주문서로 ${mainland ? '글루딘 마을' : '말하는 섬 마을'}로 이동했습니다.`, 'text-sky-300'); }
       else if (tpl.action === 'morph') {
         const av = MORPHS.filter(m => m.id !== 'none' && canUseMorph(p.cls, m) && (hasMorphRing() || p.lv >= m.minLv));
         const best = av[av.length - 1] || MORPHS[1];
@@ -2354,6 +2318,23 @@
       refreshWindows(); save(); return true;
     }
 
+    function openScrollDestination(id) {
+      if(!MAPS[state.mapId].canTel||countItem(id)<1){chat('순간이동 주문서를 사용할 수 없습니다.','text-red-400');return;}
+      const dialog=document.createElement('dialog');
+      dialog.style.cssText='background:#181410;color:#f3e9d2;border:1px solid #8b7650;padding:14px;max-width:90vw;max-height:80vh;z-index:9999';
+      const title=document.createElement('h3');title.textContent=ITEMS[id].name+' · 이동할 지역';
+      const sel=document.createElement('select');sel.style.cssText='display:block;width:100%;background:#282018;color:white;margin:12px 0;padding:8px';
+      for(const map of Object.values(MAPS)){const opt=document.createElement('option');opt.value=map.id;opt.textContent=map.name;sel.append(opt);}
+      const go=document.createElement('button'), cancel=document.createElement('button');
+      go.textContent='이동 (1개 소비)';cancel.textContent='취소';go.className=cancel.className='l1-btn px-3 py-2';
+      dialog.append(title,sel,go,cancel);document.body.append(dialog);
+      const player=state.player, origin=state.mapId;
+      cancel.onclick=()=>dialog.close();
+      go.onclick=()=>{if(state.player===player&&state.mapId===origin&&MAPS[origin].canTel&&MAPS[sel.value]&&consumeItem(id,1)){
+        enterMap(sel.value,undefined,undefined,'scroll');sfx.tel();refreshWindows();save();
+      }dialog.close();};
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+    }
     function startSwing(ent, atkCd = 0.42) {
       const dur = Math.max(0.32, Math.min(0.46, atkCd * 0.8));
       ent.swingDur = dur;
@@ -2362,6 +2343,7 @@
 
     // Authentic 1.63 Spells — class-restricted + LOS checked (cannot cast through walls!)
     function castSpell(sid) {
+      if(state.player.paralysisUntil>Date.now()){chat('마비 상태입니다.');return;}
       const sp = SPELLS[sid], p = state.player, d = getDerived();
       if (!sp || !p.spells.includes(sid) || (p.spellCds[sid] || 0) > 0) return;
       if (!canUseSpell(p.cls, sp)) {
@@ -2600,8 +2582,8 @@
           torches.push([19, 10], [12, 16], [26, 16], [19, 21], [19, 30]);
         }
 
-        // Guarantee spawn and ALL portal tiles + 2-tile clear apron are always walkable!
-        const clears = [map.spawn, ...(map.portals || []).map(pt => [pt.x, pt.y])];
+        // Guarantee the map spawn apron is walkable.
+        const clears = [map.spawn];
         for (const [cx, cy] of clears) {
           setRect(Math.floor(cx) - 2, Math.floor(cy) - 2, Math.floor(cx) + 2, Math.floor(cy) + 2, 0);
         }
@@ -2633,12 +2615,12 @@
       if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) return true;
       const rm = getRealMapMeta(mapId);
       if (rm?.walls) {
-        // Keep guaranteed walkable clearance around spawn, NPCs, and portals so nobody gets snagged
+        // Keep guaranteed walkable clearance around spawn and NPCs so nobody gets snagged
         const m = MAPS[mapId];
         if (m) {
           if (Math.hypot(wx - m.spawn[0], wy - m.spawn[1]) < 1.8) return false;
           for (const n of (m.npcs || [])) if (Math.hypot(wx - n.x, wy - n.y) < 1.6) return false;
-          for (const pt of (m.portals || [])) if (Math.hypot(wx - pt.x, wy - pt.y) < 2.2) return false;
+
         }
         return rm.walls[ty]?.[tx] === '1';
       }
@@ -2679,43 +2661,84 @@
       return true;
     }
 
-    function enterMap(mapId, sx, sy) {
-      const m = MAPS[mapId]; if (!m) return;
+    function enterMap(mapId, sx, sy, reason='restore') {
+      const m = MAPS[mapId]; if (!m) return false;
+      if (state.mapId!==mapId && reason!=='scroll' && reason!=='death') return false;
+      // A saved character may restore its existing map; only scroll consumption can move a living character.
+
+      if (reason==='scroll'||reason==='death') rememberDungeonBoss();
       applyProfile(state); clearIntent();
       state.mapId = mapId; state.killsInZone = 0;
+      document.body.classList.toggle('dungeon-boss',!!m.floorRule?.boss_spawn);
+      document.getElementById('btn-boss-spawn').disabled=!!m.floorRule;
       mobs = []; drops = []; projectiles = []; aiPlayers = []; corpses = []; targetId = null;
+      spawnT=0;
       sfx.setBgm(mapId);
       let px = sx ?? m.spawn[0], py = sy ?? m.spawn[1];
       if (isWallAt(mapId, px, py)) [px, py] = m.spawn;
       state.player.x = px; state.player.y = py;
       state.player.tx = px; state.player.ty = py;
-      for (let i = 0; i < m.maxMobs; i++) spawnMob(false);
-      if (state.aiEnabled && !archival()) spawnAi(mapId);
-      document.getElementById('map-jump').value = mapId;
+      if(m.floorRule) refillDungeon(m);
+      else for (let i = 0; i < m.maxMobs; i++) spawnMob(false);
+      if (state.aiEnabled && !archival() && !m.floorRule) spawnAi(mapId);
+
       chat(`[지역 이동] ${m.name}에 입장했습니다.${!m.canTel ? ' (순간이동 불가 지역!)' : ''}`, 'text-amber-300 font-bold');
-      save();
+      save(); return true;
     }
 
-    function spawnMob(isBoss = false, force = false) {
+    function dungeonDead(mapId){
+      state.dungeonDead ||= {};
+      return state.dungeonDead[mapId] ||= {};
+    }
+    function refillDungeon(map,now=Date.now()){
+      const dead=dungeonDead(map.id);
+      const live=new Set(mobs.filter(m=>m.spawnSlot).map(m=>m.spawnSlot));
+      for(const slot of DungeonRules.dueSlots(map.floorRule,dead,live,now)){
+        if(spawnMob(false,false,slot))delete dead[slot.key];
+      }
+      const rule=map.floorRule.boss_spawn;
+      if(DungeonRules.bossDue(rule,state.bossRespawnAt?.[map.id],mobs.filter(m=>m.isBoss).length,now))spawnMob(true);
+    }
+    function spawnMob(isBoss = false, force = false, slot = null) {
       const map = MAPS[state.mapId]; if (!map) return;
+      if(map.floorRule && !isBoss && !slot)return false;
       if (isBoss) {
         if (!map.boss) { chat('이 지역에는 보스가 없습니다.', 'text-stone-400'); return; }
         if (mobs.some(x => x.isBoss)) { chat('이미 보스가 출현해 있습니다.', 'text-amber-400'); return; }
         const rem = ((state.bossRespawnAt?.[state.mapId]) || 0) - Date.now();
-        if (!force && rem > 0) {
+        if ((map.floorRule || !force) && rem > 0) {
           chat(`⏳ 보스 재출현까지 ${fmtRemain(rem)} 남았습니다.`, 'text-stone-400');
           return;
         }
       }
-      const tpl = isBoss ? map.boss : map.mobs[Math.floor(Math.random() * map.mobs.length)];
+      const tpl = isBoss ? map.boss : slot ? map.mobs.find(m=>m.monsterId===slot.monster_id) : map.mobs[Math.floor(Math.random() * map.mobs.length)];
       if (!tpl) return;
-      const [x, y] = findWalkable(state.mapId, tpl.spawnBox || null, isBoss ? state.player : state.player);
-      const mob = { id: uid(), ...tpl, maxHp: tpl.hp, isBoss, x, y, homeX: x, homeY: y, dir8: 4, walkPhase: 0, atkCd: 0.7, hitFlash: 0, stunTimer: 0, aggro: false };
+      let position;
+      if(map.floorRule){
+        const used=new Set(mobs.map(m=>Math.floor(m.x)+':'+Math.floor(m.y)));
+        const valid=(x,y)=>!isWallAt(map.id,x,y)&&Math.hypot(x-state.player.x,y-state.player.y)>=4.5&&!used.has(Math.floor(x)+':'+Math.floor(y));
+        const available=[];
+        for(let y=3;y<MAP_H-3;y++)for(let x=3;x<MAP_W-3;x++)if(valid(x+.5,y+.5))available.push([x+.5,y+.5]);
+        if(!available.length)return false;
+        position=available[Math.floor(Math.random()*available.length)];
+      } else position=findWalkable(state.mapId,tpl.spawnBox||null,state.player);
+      const [x,y]=position;
+      const mob = { ...tpl, id: uid(), maxHp: tpl.hp, isBoss, spawnSlot:slot?.key, respawnSec:slot?.respawn_sec, x, y, homeX: x, homeY: y, dir8: 4, walkPhase: 0, atkCd: 0.7, hitFlash: 0, stunTimer: 0, aggro: false };
+      const previousBoss=isBoss&&map.floorRule&&Number.isFinite(state.dungeonBoss?.hp)&&state.dungeonBoss.hp>0&&state.dungeonBoss;
+      if(previousBoss){
+        mob.hp=Math.max(1,Math.min(mob.maxHp,Number(previousBoss.hp)+Math.max(0,Date.now()-Number(previousBoss.at||0))*mob.hp_regen_per_sec/1000));
+        if(Number.isFinite(previousBoss.x)&&Number.isFinite(previousBoss.y)&&!isWallAt(map.id,previousBoss.x,previousBoss.y)){
+          mob.x=mob.homeX=previousBoss.x;mob.y=mob.homeY=previousBoss.y;
+        }
+      }
       mobs.push(mob);
-      if (isBoss) { sfx.boss(); chat(`☠ [보스 출현] ${map.name}에 '${mob.name}'이(가) 나타났습니다!`, 'text-red-400 font-bold'); banner(`☠ [BOSS] ${mob.name} 출현!`); }
+      if(previousBoss)return mob;
+      if (isBoss) { if(map.floorRule){state.bossRespawnAt ||= {};delete state.bossRespawnAt[map.id];state.dungeonBoss={hp:mob.hp,x:mob.x,y:mob.y,at:Date.now()};} sfx.boss(); chat(map.floorRule?.boss_spawn?.broadcast_message || `☠ [보스 출현] ${map.name}에 '${mob.name}'이(가) 나타났습니다!`, 'text-red-400 font-bold'); banner(`☠ [BOSS] ${mob.name} 출현!`); }
+      return mob;
     }
 
     function spawnAi(mapId, forcePk = false) {
+      if(MAPS[mapId]?.floorRule)return;
       if (forcePk) {
         chat('[안내] 카오틱 PK NPC 출현은 비활성화되어 있습니다.', 'text-stone-400');
         return;
@@ -2744,6 +2767,7 @@
       if (ent.undead && d.wepTpl?.undeadBonus) raw += d.wepTpl.undeadBonus;
       const crit = Math.random() * 100 < d.crit;
       let dmg = Math.max(1, Math.floor(raw * mult * (crit ? 1.65 : 1.0) - (ent.def || 0) * 0.45));
+      if(label && ent.mr!=null)dmg=Math.max(1,Math.floor(dmg*(1-Math.min(100,ent.mr)*.006)));
 
       let proc = null;
       if (!ent.passive && d.wepTpl?.fireProc && Math.random() < 0.17) {
@@ -2764,6 +2788,8 @@
     }
 
     function killEntity(ent) {
+      if(ent.isAi ? !aiPlayers.includes(ent) : !mobs.includes(ent))return;
+      if(ent.spawnSlot)dungeonDead(state.mapId)[ent.spawnSlot]=Date.now()+ent.respawnSec*1000;
       if (ent.isAi) { const i = aiPlayers.indexOf(ent); if (i >= 0) aiPlayers.splice(i, 1); }
       else {
         const i = mobs.indexOf(ent); if (i >= 0) mobs.splice(i, 1);
@@ -2780,7 +2806,7 @@
       let expG = Math.floor((ent.exp || 50) * state.rates.exp);
       if (ent.maxExpLv && p.lv >= ent.maxExpLv) {
         expG = 0;
-        if (Math.random() < 0.35) chat('허수아비는 Lv.5까지만 경험치를 줍니다. 남쪽 포탈로 [말하는 섬 필드]로 나가세요!', 'text-amber-300');
+        if (Math.random() < 0.35) chat('허수아비는 Lv.5까지만 경험치를 줍니다. 말하는 섬 필드 이동 주문서를 사용하세요!', 'text-amber-300');
       }
       const adR = ent.adena || [30, 80];
       const adG = Math.floor((adR[0] + Math.random() * (adR[1] - adR[0])) * state.rates.adena);
@@ -2799,8 +2825,10 @@
       if (ent.chaotic) { chat(`⚔ [PK 승리] 카오틱 '${ent.name}' 처치! 라우풀 +500`, 'text-sky-300 font-bold'); banner(`⚔ '${ent.name}' 처치!`); }
       else if (ent.isBoss) {
         state.bossRespawnAt = state.bossRespawnAt || {};
-        state.bossRespawnAt[state.mapId] = Date.now() + BOSS_RESPAWN_MS;
-        chat(`🏆 [보스 격파] ${ent.name} 처치! EXP +${expG.toLocaleString()} (다음 젠: 4시간 후)`, 'text-amber-300 font-bold');
+        const rule=MAPS[state.mapId].floorRule?.boss_spawn;
+        state.bossRespawnAt[state.mapId] = rule?DungeonRules.bossDeath(rule):Date.now() + BOSS_RESPAWN_MS;
+        if(rule)delete state.dungeonBoss;
+        chat(`🏆 [보스 격파] ${ent.name} 처치! EXP +${expG.toLocaleString()} (다음 젠: ${MAPS[state.mapId].floorRule?'4~6시간 후':'4시간 후'})`, 'text-amber-300 font-bold');
         banner(`🏆 보스 '${ent.name}' 처치!`);
       }
 
@@ -2815,10 +2843,10 @@
         else banner(`🎉 LEVEL UP! Lv.${p.lv}`);
       }
       const map = MAPS[state.mapId];
-      if (!ent.isBoss && !ent.passive && !ent.isAi && map.boss && state.killsInZone >= map.bossKills && !mobs.some(x => x.isBoss) && Date.now() >= ((state.bossRespawnAt?.[state.mapId]) || 0)) {
+      if (!map.floorRule && !ent.isBoss && !ent.passive && !ent.isAi && map.boss && state.killsInZone >= map.bossKills && !mobs.some(x => x.isBoss) && Date.now() >= ((state.bossRespawnAt?.[state.mapId]) || 0)) {
         state.killsInZone = 0; spawnMob(true);
       }
-      refreshWindows();
+      refreshWindows(); if(ent.spawnSlot||ent.isBoss)save();
     }
 
     function pickupDrop(dr) {
@@ -2854,7 +2882,7 @@
     // =========================================================================
     const keys = {};
     let joyWx = 0, joyWy = 0;
-    let spawnT = 0, regenT = 0, foodT = 0, hudT = 0, saveT = 0, portalCd = 0;
+    let spawnT = 0, regenT = 0, foodT = 0, hudT = 0, saveT = 0;
 
     function tick(dt) {
       if (!state) return;
@@ -2863,7 +2891,7 @@
       // Aden Day/Night Cycle (24h in ~6 real minutes)
       state.adenMinutes = (state.adenMinutes + dt * 4) % 1440;
 
-      if (portalCd > 0) portalCd = Math.max(0, portalCd - dt);
+
       if (p.atkCd > 0) p.atkCd = Math.max(0, p.atkCd - dt);
       if (p.swingAnim > 0) p.swingAnim = Math.max(0, p.swingAnim - dt);
       for (const k of Object.keys(p.spellCds)) if (p.spellCds[k] > 0) p.spellCds[k] = Math.max(0, p.spellCds[k] - dt);
@@ -2893,6 +2921,8 @@
         else if (countItem('pot_orange') > 0) useItem('pot_orange');
       }
 
+      if(p.poisonUntil>Date.now()&&Date.now()>=(p.nextPoisonAt||0)){p.nextPoisonAt=Date.now()+1000;hitPlayer(3,false,true);if(state.mapId!==map.id)return;}
+      const paralyzed=p.paralysisUntil>Date.now();
       // Movement (Keyboard or Tablet Virtual Joystick)
       let kx = joyWx, ky = joyWy;
       if (keys['KeyW'] || keys['ArrowUp']) { kx -= 1; ky -= 1; }
@@ -2901,7 +2931,8 @@
       if (keys['KeyD'] || keys['ArrowRight']) { kx += 1; ky -= 1; }
 
       let moved = false;
-      if (Math.abs(kx) > 0.08 || Math.abs(ky) > 0.08) {
+      if(paralyzed){p.tx=p.x;p.ty=p.y;targetId=null;clearIntent();}
+      else if (Math.abs(kx) > 0.08 || Math.abs(ky) > 0.08) {
         const l = Math.hypot(kx, ky);
         moveWithWalls(state.mapId, p, p.x + (kx / l) * d.moveSpd * dt, p.y + (ky / l) * d.moveSpd * dt);
         p.tx = p.x; p.ty = p.y; p.dir8 = vecToDir8(kx, ky); targetId = null; clearIntent(); moved = true;
@@ -2988,12 +3019,6 @@
       }
       p.walkPhase = moved ? (p.walkPhase + dt * 9) % 4 : 0;
 
-      // Walkable portals
-      if (portalCd <= 0) {
-        for (const pt of map.portals) {
-          if (Math.hypot(p.x - pt.x, p.y - pt.y) < 1.15) { portalCd = 1.6; sfx.tel(); enterMap(pt.to, pt.tx, pt.ty); return; }
-        }
-      }
 
       // Dying monster corpses
       for (let i = corpses.length - 1; i >= 0; i--) {
@@ -3025,23 +3050,25 @@
 
       // Respawns & AI
       spawnT += dt;
-      if (spawnT >= 2.4) {
+      if (spawnT >= (map.floorRule ? .5 : 2.4)) {
         spawnT = 0;
-        if (mobs.filter(m => !m.isBoss).length < map.maxMobs) spawnMob(false);
+        if (!map.floorRule && mobs.filter(m => !m.isBoss).length < map.maxMobs) spawnMob(false);
         // PKer AI auto-spawn disabled by user preference
       }
 
+      if(map.floorRule && spawnT===0)refillDungeon(map);
       for (const m of mobs) {
+        if(m.hp_regen_per_sec){const now=Date.now();m.hp=Math.min(m.maxHp,m.hp+m.hp_regen_per_sec*Math.max(0,now-(m.regenAt||now))/1000);m.regenAt=now;}
         if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
         if (m.swingAnim > 0) m.swingAnim = Math.max(0, m.swingAnim - dt);
         if (m.passive) continue;
         if (m.stunTimer > 0) { m.stunTimer = Math.max(0, m.stunTimer - dt); continue; }
         if (m.atkCd > 0) m.atkCd = Math.max(0, m.atkCd - dt);
         const dist = Math.hypot(p.x - m.x, p.y - m.y);
-        if (dist < (m.isBoss ? 8 : 4.5) && hasLineOfSight(state.mapId, m.x, m.y, p.x, p.y)) m.aggro = true;
+        if (dist < (m.isBoss ? 8 : m.is_aggressive?6:4.5) && hasLineOfSight(state.mapId, m.x, m.y, p.x, p.y)) m.aggro = true;
         if (dist > 10.5 && !m.isBoss) m.aggro = false;
         if (m.aggro) {
-          if (dist > 1.3) {
+          if (dist > (m.attack_type==='ranged'?5:1.3)) {
             const spd = m.isBoss ? 2.15 : 1.75;
             const vx = ((p.x - m.x) / dist) * spd, vy = ((p.y - m.y) / dist) * spd;
             moveWithWalls(state.mapId, m, m.x + vx * dt, m.y + vy * dt); m.dir8 = vecToDir8(vx, vy); m.walkPhase = (m.walkPhase + dt * 7) % 4;
@@ -3050,7 +3077,13 @@
             m.dir8 = vecToDir8(p.x - m.x, p.y - m.y);
             startSwing(m, 0.48);
             sfx.mobAtk(MOB_SPR_KEY[m.name] || null);
-            hitPlayer(m.atk);
+            const specialMagic=m.magic_min_atk!=null && Math.random()<.3;
+            const atk=m.min_atk!=null?DungeonRules.attack(specialMagic?m.magic_min_atk:m.min_atk,specialMagic?m.magic_max_atk:m.max_atk):m.atk;
+            const damage=hitPlayer(atk, specialMagic||m.special_effect==='fire_breath',m.min_atk!=null);
+            if(state.mapId!==map.id)return;
+            if(damage>0&&m.special_effect==='poison'&&Math.random()<.25)p.poisonUntil=Date.now()+8000;
+            if(damage>0&&m.special_effect==='paralysis_poison'&&Math.random()<.2){p.poisonUntil=Date.now()+8000;p.paralysisUntil=Date.now()+1800;}
+
           }
         } else {
           if (Math.random() < 0.008) { const [hx, hy] = findWalkable(state.mapId, [Math.max(4, m.x - 3), Math.max(4, m.y - 3), Math.min(MAP_W - 4, m.x + 3), Math.min(MAP_H - 4, m.y + 3)]); m.homeX = hx; m.homeY = hy; }
@@ -3091,19 +3124,20 @@
       saveT += dt; if (saveT >= 6) { saveT = 0; save(); }
     }
 
-    function hitPlayer(atk) {
+    function hitPlayer(atk,magic=false,exact=false) {
       const p = state.player, d = getDerived();
       if (Math.random() * 100 < Math.min(36, Math.max(3, (10 - d.ac) * 0.65))) { spawnFloat(p.x, p.y - 0.5, 'MISS', '#94a3b8'); return; }
-      const dmg = Math.max(1, Math.floor(atk * (0.85 + Math.random() * 0.3) - d.dr * 0.68));
+      const dmg = Math.max(1, Math.floor(atk * (exact?1:(0.85 + Math.random() * 0.3)) * (magic?1-Math.min(100,d.mr||0)*.006:1) - d.dr * 0.68));
       p.hp -= dmg; spawnFloat(p.x, p.y - 0.4, `-${dmg}`, '#f87171');
       if (!p._hurtSfx || performance.now() - p._hurtSfx > 420) { p._hurtSfx = performance.now(); sfx.playerHurt(p.cls); }
       if (p.hp <= 0) {
-        const loss = Math.floor(expNeed(p.lv) * 0.04); p.exp = Math.max(0, p.exp - loss); p.hp = d.maxHp; p.mp = d.maxMp; state.autoHunt = false;
+        const loss = Math.floor(expNeed(p.lv) * 0.04); p.exp = Math.max(0, p.exp - loss); p.hp = d.maxHp; p.mp = d.maxMp; p.poisonUntil=0;p.paralysisUntil=0;state.autoHunt = false;
         const mainland = /^(gludio|desert|ant_|gludin)/.test(state.mapId);
-        enterMap(mainland ? 'gludin' : 'ti_village');
+        enterMap(mainland ? 'gludin' : 'ti_village',undefined,undefined,'death');
         chat(`💀 사망하여 마을에서 부활했습니다. (경험치 -${loss.toLocaleString()})`, 'text-red-400 font-bold');
         banner('💀 사망 — 마을로 귀환했습니다');
       }
+      return dmg;
     }
 
     // =========================================================================
@@ -3354,19 +3388,6 @@
       // Pier Ship in Gludin (and Talking Island only when procedural fallback active)
       if (map.theme === 'gludin' || (map.theme === 'ti_village' && !realImg)) drawFerryShip(p.x, p.y, vw, vh, now);
 
-      // Portals (real 2245 glowing portal!)
-      for (const pt of map.portals) {
-        const { sx, sy } = w2s(pt.x, pt.y, p.x, p.y, vw, vh);
-        const pul = 1 + Math.sin(now * 0.006) * 0.08;
-        if (!Real.drawSpr('portal', sx, sy + 8, pul * 0.92, false, 0.92)) {
-          const g = ctx.createRadialGradient(sx, sy, 3, sx, sy, 26 * pul);
-          g.addColorStop(0, 'rgba(56,189,248,0.85)'); g.addColorStop(0.55, 'rgba(251,191,36,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(sx, sy, 26 * pul, 13 * pul, 0, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#000'; ctx.fillText(pt.label, sx + 1, sy - 58);
-        ctx.fillStyle = '#fde047'; ctx.fillText(pt.label, sx, sy - 59);
-      }
 
       // Ripples & Drops
       for (const rp of ripples) {
@@ -3647,7 +3668,7 @@
           window._mmBase[state.mapId] = bc;
         }
         mmCtx.drawImage(window._mmBase[state.mapId], 0, 0);
-        mmCtx.fillStyle = '#facc15'; for (const pt of map.portals) mmCtx.fillRect(pt.x * sc - 2, pt.y * sc - 2, 5, 5);
+
         mmCtx.fillStyle = '#4ade80'; for (const n of map.npcs) mmCtx.fillRect(n.x * sc - 1.5, n.y * sc - 1.5, 4, 4);
         for (const m of mobs) { mmCtx.fillStyle = m.isBoss ? '#fb923c' : '#ef4444'; const s = m.isBoss ? 5 : 2.5; mmCtx.fillRect(m.x * sc - s / 2, m.y * sc - s / 2, s, s); }
         for (const a of aiPlayers) { mmCtx.fillStyle = a.chaotic ? '#f43f5e' : '#38bdf8'; mmCtx.fillRect(a.x * sc - 1.5, a.y * sc - 1.5, 3.5, 3.5); }
@@ -3737,12 +3758,14 @@
         const remBoss = ((state.bossRespawnAt?.[state.mapId]) || 0) - Date.now();
         if (mobs.some(x => x.isBoss)) bpEl.textContent = '☠ 보스 출현중!';
         else if (remBoss > 0) bpEl.textContent = `보스 젠 ${fmtRemain(remBoss)}`;
-        else bpEl.textContent = `보스 ${state.killsInZone}/${map.bossKills}`;
+        else bpEl.textContent = map.floorRule?'보스 출현 대기':`보스 ${state.killsInZone}/${map.bossKills}`;
       } else {
         bpEl.textContent = map.safe ? '안전 지대' : '해저 통로';
       }
 
       const buffs = [];
+      if (p.poisonUntil>Date.now()) buffs.push('<span class="px-1.5 py-0.5 bg-green-950 text-green-300">독</span>');
+      if (p.paralysisUntil>Date.now()) buffs.push('<span class="px-1.5 py-0.5 bg-red-950 text-red-300">마비</span>');
       if (p.buffs.haste > 0) buffs.push(`<span class="px-1.5 py-0.5 bg-emerald-900/90 text-emerald-100 font-mono">헤이 ${Math.ceil(p.buffs.haste)}s</span>`);
       if (p.buffs.brave > 0) buffs.push(`<span class="px-1.5 py-0.5 bg-amber-800/90 text-amber-100 font-mono">용기 ${Math.ceil(p.buffs.brave)}s</span>`);
       if (p.buffs.shield > 0) buffs.push(`<span class="px-1.5 py-0.5 bg-sky-900/90 text-sky-100 font-mono">실드 ${Math.ceil(p.buffs.shield)}s</span>`);
@@ -4102,7 +4125,7 @@
         return;
       }
 
-      Object.values(ITEMS).filter(tpl => (shopFilter === 'equip' ? (tpl.type === 'equip' && !tpl.mythic) : (shopFilter === 'book' ? (tpl.type === 'book' && !tpl.mythic) : tpl.type === shopFilter))).forEach(tpl => {
+      Object.values(ITEMS).filter(tpl => !tpl.dropOnly && !tpl.ticket && (shopFilter === 'equip' ? (tpl.type === 'equip' && !tpl.mythic) : (shopFilter === 'book' ? (tpl.type === 'book' && !tpl.mythic) : tpl.type === shopFilter))).forEach(tpl => {
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-2 px-2 py-1.5 bg-[#181410] border border-[#3a2f22]';
         row.innerHTML = `<div class="flex items-center gap-2 min-w-0">${tplIconHtml(tpl, 24)}<div class="min-w-0"><div class="font-semibold truncate ${tpl.blessed ? 'text-amber-300' : (tpl.cursed ? 'text-red-400' : '')}">${tpl.name}</div><div class="text-stone-400 truncate">${tpl.note || tpl.desc || (tpl.slot === 'weapon' ? `소 ${tpl.sDmg} / 대 ${tpl.lDmg}` : `AC -${tpl.ac}`)}</div></div></div><div class="flex gap-1 shrink-0"><button class="b1 l1-btn l1-btn-gold font-mono" ${state.player.adena < tpl.price ? 'disabled' : ''}>${tpl.price.toLocaleString()}A</button>${tpl.type !== 'equip' && tpl.type !== 'book' ? `<button class="b10 l1-btn font-mono" ${state.player.adena < tpl.price * 10 ? 'disabled' : ''}>x10</button>` : ''}</div>`;
@@ -4147,7 +4170,7 @@
       if(archival() && t.startsWith('.')) {chat('고전 수동 모드에서는 GM 명령을 사용하지 않습니다.');return;}
       if (!t.startsWith('.')) { chat(`<span class="text-sky-300">${state.player.name}:</span> ${t}`); return; }
       const [cmd, arg] = t.split(/\s+/), c = cmd.toLowerCase();
-      if (c === '.도움말' || c === '.help') chat('[GM] .아데나 · .레벨 52 · .6검4셋 · .변신 · .축데이 · .축젤 · .소환 · .피케이 · .배표 · .힐', 'text-sky-300');
+      if (c === '.도움말' || c === '.help') chat('[GM] .아데나 · .레벨 52 · .6검4셋 · .변신 · .축데이 · .축젤 · .소환 · .피케이 · .힐', 'text-sky-300');
       else if (c === '.아데나') { const a = Math.max(1000, parseInt(arg, 10) || 100000); state.player.adena += a; sfx.coin(); chat(`[GM] +${a.toLocaleString()}A 지급`, 'text-amber-300 font-bold'); }
       else if (c === '.레벨') {
         const parsed = parseInt(arg, 10);
@@ -4166,8 +4189,8 @@
       }
       else if (c === '.축데이') { addItem('scr_bdai', parseInt(arg, 10) || 10); addItem('scr_cdai', 5); chat('[GM] 축/저주 데이 지급', 'text-sky-300'); }
       else if (c === '.축젤') { addItem('scr_bzel', parseInt(arg, 10) || 10); addItem('scr_czel', 5); chat('[GM] 축/저주 젤 지급', 'text-sky-300'); }
-      else if (c === '.배표') { addItem('boat_ticket', 5); chat('[GM] 글루딘행 배표 x5 지급', 'text-sky-300'); }
-      else if (c === '.소환') spawnMob(true);
+      else if (c === '.배표') chat('배표 이동은 삭제되었습니다. 이동 주문서를 사용하세요.');
+      else if (c === '.소환') { if(!MAPS[state.mapId].floorRule)spawnMob(true);else chat('본던 보스는 자동 리젠만 가능합니다.'); }
       else if (c === '.피케이') spawnAi(state.mapId, true);
       else if (c === '.힐') { const d = getDerived(); state.player.hp = d.maxHp; state.player.mp = d.maxMp; state.player.food = 100; state.player.buffs.haste = 300; state.player.buffs.brave = 300; sfx.pot(); chat('[GM] 완전 회복 + 2단 풀버프!', 'text-emerald-400'); }
       else chat(`[GM] 알 수 없는 명령어: ${t}`, 'text-red-400');
@@ -4211,15 +4234,8 @@
       if (n.role === 'shop') openWin('win-shop');
       else if (n.role === 'ware') openWin('win-ware');
       else if (n.role === 'heal') { if(archival()){chat('휴식하세요. 체력과 마력은 서서히 회복됩니다.');return;} const d = getDerived(); p.hp = d.maxHp; p.mp = d.maxMp; p.food = 100; p.buffs.haste = 300; sfx.pot(); spawnParticles(p.x, p.y, '#4ade80', 16); chat('[여관] 체력·마나 회복 및 헤이스트 적용!', 'text-emerald-400 font-bold'); }
-      else if (n.role === 'ferry') {
-        if (consumeItem('boat_ticket', 1)) {
-          sfx.horn(); banner(`⛵ 정기선 출항! ${MAPS[n.to].name}(으)로 이동합니다!`);
-          enterMap(n.to, n.tx, n.ty);
-        } else if (p.adena >= 500) {
-          p.adena -= 500; sfx.horn(); banner(`⛵ 배표 500A 구매 후 ${MAPS[n.to].name} 출항!`);
-          enterMap(n.to, n.tx, n.ty);
-        } else chat('승선권(배표) 또는 500 아데나가 필요합니다!', 'text-red-400');
-      } else chat(`[${n.name}] 아덴 왕국의 평화를 수호합니다.`, 'text-emerald-300');
+      else if (n.role === 'ferry') chat('지역 이동은 이동 주문서를 사용하세요.', 'text-sky-300');
+      else chat(`[${n.name}] 아덴 왕국의 평화를 수호합니다.`, 'text-emerald-300');
     }
 
     canvas.addEventListener('pointerdown', (e) => {
@@ -4432,15 +4448,13 @@
     });
     document.getElementById('btn-rotate-fs')?.addEventListener('click', lockLandscapeFullscreen);
     window.addEventListener('orientationchange', () => setTimeout(resize, 150));
-    document.getElementById('btn-boss-spawn').addEventListener('click', () => {if(!archival())spawnMob(true);});
+    document.getElementById('btn-boss-spawn').addEventListener('click', () => {if(!archival()&&!MAPS[state.mapId].floorRule)spawnMob(true);});
     document.getElementById('btn-fix-wep').addEventListener('click', () => useItem('whetstone'));
     document.getElementById('chat-bar').addEventListener('submit', (e) => { e.preventDefault(); const inp = document.getElementById('chat-inp'); execChat(inp.value); inp.value = ''; inp.blur(); });
     document.getElementById('chat-pop-bar').addEventListener('submit', (e) => { e.preventDefault(); const inp = document.getElementById('chat-pop-inp'); execChat(inp.value); inp.value = ''; inp.blur(); });
     document.querySelectorAll('[data-qcmd]').forEach(b => b.addEventListener('click', () => execChat(b.dataset.qcmd)));
 
-    const jumpSel = document.getElementById('map-jump');
-    Object.values(MAPS).forEach(m => { const o = document.createElement('option'); o.value = m.id; o.textContent = m.name; jumpSel.appendChild(o); });
-    jumpSel.addEventListener('change', (e) => {if(!archival())enterMap(e.target.value);else jumpSel.value=state.mapId;});
+
 
     document.querySelectorAll('#inv-flt-bar button').forEach(b => b.addEventListener('click', () => {
       invFilter = b.dataset.f;
@@ -4590,7 +4604,7 @@
       if (chatPopBox) chatPopBox.innerHTML = '';
       enterMap('ti_village', 19, 20);
       chat(`⚜ [LINEAGE 1.63] [슬롯 ${state.activeSlot + 1}] ${state.player.name}님, 말하는 섬 마을에 오신 것을 환영합니다!`, 'text-amber-300 font-bold');
-      chat('코스: 말섬→말던1~2층(바포메트)→해저터널 OR 정기선→글루딘→글루디오 필드→본던 1~7층(데스나이트) / 사막→개미굴 1~2층(여왕개미)!', 'text-sky-300');
+      chat('이동 주문서는 상점 주문서 탭에서 구입하세요. 본던 1~7층, 말던, 사막 등 지역은 주문서로만 이동합니다.', 'text-sky-300');
       applyClsSkin(state.player.cls);
       updateHud(); refreshWindows(); save();
     });

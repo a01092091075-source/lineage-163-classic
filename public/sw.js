@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lineage163-shell-v8';
+const CACHE_NAME = 'lineage163-shell-v9';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -19,7 +19,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request).then((res) => {
-      if (res && res.status === 200 && (url.pathname === '/real_assets.js' || url.pathname === '/tw.min.js' || url.pathname === '/classic-navigation.js' || url.pathname.endsWith('.png') || url.pathname.startsWith('/sfx/') || url.pathname.startsWith('/maps/'))) {
+      if (res && res.status === 200 && (url.pathname === '/real_assets.js' || url.pathname === '/tw.min.js' || url.pathname === '/classic-navigation.js' || url.pathname === '/dungeon-rules.js' || url.pathname === '/dungeon-data.js' || url.pathname.endsWith('.png') || url.pathname.startsWith('/sfx/') || url.pathname.startsWith('/maps/'))) {
         const copy = res.clone();
         caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
       }
