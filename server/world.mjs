@@ -57,7 +57,7 @@ export class OnlineWorld {
   ensure(own(CLASSES,cls),'클래스를 선택하세요.');
   ensure(!Object.values(this.state.players).some(p=>p.name.toLowerCase()===name.toLowerCase()),'이미 사용 중인 이름입니다.');
   const c=CLASSES[cls],base=MAPS.ti_village.spawn;
-  const p={id:uid(),name,cls,lv:1,exp:0,map:'ti_village',x:base[0],y:base[1],dir:4,maxHp:120,maxMp:40,hp:120,mp:40,adena:100,inventory:{pot_red:5,scr_ret:3,scr_map_ti_field:3,scr_map_gludin:1},equip:{weapon:c.starterWep},lastAttack:0,buffs:{},spells:cls==='wizard'?['sp_ebolt','sp_heal','sp_light']:[]};
+  const p={id:uid(),name,cls,lv:1,exp:0,map:'ti_village',x:base[0],y:base[1],dir:4,maxHp:120,maxMp:40,hp:120,mp:40,adena:100000,inventory:{pot_red:5,scr_ret:3,scr_map_ti_field:3,scr_map_gludin:1},equip:{weapon:c.starterWep},lastAttack:0,buffs:{},spells:cls==='wizard'?['sp_ebolt','sp_heal','sp_light']:[]};
   if(cls==='elf')p.inventory.arrow=100;
   return p;
  }

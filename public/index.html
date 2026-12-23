@@ -893,7 +893,7 @@
           <div><div class="font-bold text-amber-200">친구와 함께 플레이</div><div id="online-entry-note" class="text-stone-300 text-xs" role="status">공유 월드 서버 상태 확인 중…</div></div>
           <a id="online-create-entry" class="l1-btn l1-btn-gold px-3 py-2" href="/online">온라인 (5인) 접속</a>
         </section>
-        <div class="text-stone-300 text-xs">아래 캐릭터 생성은 개인 솔로 월드 전용입니다.</div>
+        <div class="text-stone-300 text-xs">아래 캐릭터 생성은 개인 솔로 월드 전용입니다. <strong class="text-amber-200">신규 정착금 100,000 아데나</strong></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-bold text-amber-300 mb-1">캐릭터 이름</label>
@@ -1918,7 +1918,7 @@
           name: name.trim() || '데포로쥬',
           cls: clsKey, lv: 1, exp: 0, rules: classic ? 'archive' : 'sandbox',
           hp: startHp, mp: startMp, food: 100,
-          adena: classic ? 100 : (preKey === 'fun' ? 80000 : (preKey === 'semi' ? 4500 : 1000)),
+          adena: 100000,
           lawful: 0, statPoints: 0, stats,
           x: 19, y: 20, tx: 19, ty: 20, dir8: 4, walkPhase: 0, atkCd: 0, swingAnim: 0, swingDur: 0.36,
           buffs: { haste: 0, brave: 0, morph: 0, aura: 0, shield: 0, enwep: 0, light: 0 },
@@ -4571,7 +4571,8 @@
       if (chatPopBox) chatPopBox.innerHTML = '';
       enterMap('ti_village', 19, 20);
       chat(`⚜ [LINEAGE 1.63] [슬롯 ${state.activeSlot + 1}] ${state.player.name}님, 말하는 섬 마을에 오신 것을 환영합니다!`, 'text-amber-300 font-bold');
-      chat('이동 주문서는 상점 주문서 탭에서 구입하세요. 본던 1~7층, 말던, 사막 등 지역은 주문서로만 이동합니다.', 'text-sky-300');
+      chat('정착금 100,000 아데나 지급 완료.', 'text-emerald-300');
+       chat('이동 주문서는 상점 주문서 탭에서 구입하세요. 본던 1~7층, 말던, 사막 등 지역은 주문서로만 이동합니다.', 'text-sky-300');
       applyClsSkin(state.player.cls);
       updateHud(); refreshWindows(); save();
     });

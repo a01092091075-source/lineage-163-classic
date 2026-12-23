@@ -36,6 +36,7 @@ const http=require('node:http');const fs=require('node:fs');const path=require('
    assert.equal(await pages[i].locator('#players .row').count(),4);
   }
   const sixth=await connect(6);await sixth.waitForFunction(()=>document.querySelector('#joinMsg').innerText.includes('정원'));
+  for(const p of pages.slice(0,5))assert.match(await p.locator('#adena').textContent(),/^100,000A/);
   const a=pages[0],b=pages[1];await a.locator('#players .row').filter({hasText:'검증2'}).getByRole('button',{name:'교환'}).click();
   await b.locator('#tradeAccept').click();
   await a.locator('#offerItem').selectOption('pot_red');await a.locator('#offerQty').fill('2');await a.locator('#offerSet').click();
@@ -44,18 +45,18 @@ const http=require('node:http');const fs=require('node:fs');const path=require('
   await b.locator('#offerItem').selectOption('adena');await b.locator('#offerQty').fill('10');await b.locator('#offerSet').click();
   await a.waitForFunction(()=>document.querySelector('#tradeSummary').textContent.includes('아데나 ×10'));
   await a.locator('#confirmTrade').click();await b.locator('#confirmTrade').click();
-  await a.waitForFunction(()=>document.querySelector('#adena').textContent.startsWith('110A'));
-  await b.waitForFunction(()=>document.querySelector('#adena').textContent.startsWith('90A'));
+  await a.waitForFunction(()=>document.querySelector('#adena').textContent.startsWith('100,010A'));
+  await b.waitForFunction(()=>document.querySelector('#adena').textContent.startsWith('99,990A'));
   assert.match(await a.locator('#bag').innerText(),/×3/);assert.match(await b.locator('#bag').innerText(),/×7/);
   // A move issued by one client must visibly change that character's position in a different client.
   const before=await b.evaluate(()=>window.__drawnPositions['검증1']);
   await a.keyboard.press('ArrowRight');
   await b.waitForFunction(old=>{const pos=window.__drawnPositions['검증1'];return pos&&Math.hypot(pos[0]-old[0],pos[1]-old[1])>10;},before);
   await b.reload();await b.locator('#name').fill('검증2');await b.locator('#code').fill('test-only-123');await b.locator('#connect').click();
-  await b.waitForFunction(()=>document.querySelector('#join').hidden&&document.querySelector('#adena').textContent.startsWith('90A'));
+  await b.waitForFunction(()=>document.querySelector('#join').hidden&&document.querySelector('#adena').textContent.startsWith('99,990A'));
   // Actual rendered map pixels are not the black fallback.
   const render=await a.evaluate(()=>{const c=document.querySelector('#world'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let colored=0;for(let i=0;i<d.length;i+=400)if(d[i]>30||d[i+1]>30||d[i+2]>30)colored++;return colored;});assert.ok(render>100);
-  assert.equal(errors.length,0,errors.join('\n'));await a.screenshot({path:'/tmp/online-pc.png'});await b.screenshot({path:'/tmp/online-mobile.png'});
+  assert.equal(errors.length,0,errors.join('\n'));await a.screenshot({path:path.join(require('node:os').tmpdir(),'lineage-online-pc.png')});await b.screenshot({path:path.join(require('node:os').tmpdir(),'lineage-online-mobile.png')});
   console.log('five simultaneous actual browser sessions, sixth rejected, consent revision reset, item/adena exchange, reconnect, PC/mobile canvas: PASS');
  }finally{await Promise.all(contexts.map(c=>c.close()));await browser.close();await transport.close();await new Promise(r=>server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

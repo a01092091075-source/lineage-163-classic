@@ -10,7 +10,7 @@ async function fixture(){
 test('five fresh players, sixth rejected; no solo state import',async()=>{
  const {world}=await fixture();assert.equal(world.clients.size,5);assert.equal(world.snapshot('p1').players.length,4);
  await assert.rejects(()=>world.join('p6',mock(),{name:'Player6',cls:'elf'}),/정원/);
- assert.equal(world.player('p1').inventory.pot_red,5);assert.equal(world.player('p1').adena,100);
+ assert.equal(world.player('p1').inventory.pot_red,5);assert.equal(world.player('p1').adena,100000);
 });
 test('two-party trade revision and atomic persistence, malicious quantities rejected',async()=>{
  const {world:w,store}=await fixture();const a=w.player('p1'),b=w.player('p2');
@@ -24,9 +24,9 @@ test('two-party trade revision and atomic persistence, malicious quantities reje
  await w.handle('p2',{type:'tradeOffer',id:tr.id,rev:1,items:[{id:'adena',qty:35}]});assert.deepEqual(tr.ready,{});
  await assert.rejects(()=>w.handle('p1',{type:'tradeConfirm',id:tr.id,rev:1}),/최신/);
  await w.handle('p1',{type:'tradeConfirm',id:tr.id,rev:2});await w.handle('p2',{type:'tradeConfirm',id:tr.id,rev:2});
- assert.equal(a.inventory.pot_red,3);assert.equal(b.inventory.pot_red,7);assert.equal(a.adena,135);assert.equal(b.adena,65);assert.equal(w.tradeFor('p1'),undefined);
+ assert.equal(a.inventory.pot_red,3);assert.equal(b.inventory.pot_red,7);assert.equal(a.adena,100035);assert.equal(b.adena,99965);assert.equal(w.tradeFor('p1'),undefined);
  await assert.rejects(()=>w.handle('p2',{type:'tradeConfirm',id:tr.id,rev:2}),/유효하지/);
- const reopened=await new OnlineWorld(store).start();assert.equal(reopened.player('p1').adena,135);assert.equal(reopened.player('p2').inventory.pot_red,7);
+ const reopened=await new OnlineWorld(store).start();assert.equal(reopened.player('p1').adena,100035);assert.equal(reopened.player('p2').inventory.pot_red,7);
 });
 test('trade cancelled by disconnect and map change, offers never deducted',async()=>{
  const {world:w}=await fixture();const a=w.player('p1'),b=w.player('p2');
@@ -80,7 +80,7 @@ test('trade exceeding receiver capacity leaves both bags and currency intact',as
  await w.handle('p1',{type:'tradeOffer',id:tr.id,rev:0,items:[{id:'wp_dark_knight',qty:1}]});
  await w.handle('p2',{type:'tradeOffer',id:tr.id,rev:1,items:[{id:'adena',qty:10}]});
  await w.handle('p1',{type:'tradeConfirm',id:tr.id,rev:2});await assert.rejects(()=>w.handle('p2',{type:'tradeConfirm',id:tr.id,rev:2}),/한도/);
- assert.equal(a.inventory.wp_dark_knight,1);assert.equal(b.inventory.wp_dark_knight,undefined);assert.equal(a.adena,100);assert.equal(b.adena,100);
+ assert.equal(a.inventory.wp_dark_knight,1);assert.equal(b.inventory.wp_dark_knight,undefined);assert.equal(a.adena,100000);assert.equal(b.adena,100000);
 });
 test('who, loc and private whisper target only the addressed character',async()=>{
  const {world:w}=await fixture();const a=w.clients.get('p1'),b=w.clients.get('p2'),c=w.clients.get('p3');
@@ -109,4 +109,18 @@ test('level 52 elf morph uses dark elf, other class Death Knight; lower level sc
  await assert.rejects(()=>w.handle('p1',{type:'use',item:'scr_morph'}),/52레벨/);assert.equal(p.inventory.scr_morph,1);
  p.lv=52;await w.handle('p1',{type:'use',item:'scr_morph'});assert.equal(w.snapshot('p1').self.morphId,'darkelf');
  const q=w.player('p2');q.lv=52;w.add(q,'scr_morph',1);await w.handle('p2',{type:'use',item:'scr_morph'});assert.equal(w.snapshot('p2').self.morphId,'deathknight');
+});
+
+test('initial settlement funds are granted only on character creation, never on reconnect or restart',async()=>{
+ const store=new MemoryStore(),w=await new OnlineWorld(store).start();
+ for(const [i,cls] of ['knight','elf','wizard','prince'].entries()){
+  await w.join('fresh'+i,mock(),{name:'Fresh'+i,cls});
+  assert.equal(w.player('fresh'+i).adena,100000);
+ }
+ const original=w.player('fresh0');original.adena=12345;await w.commit();
+ w.disconnect('fresh0',w.clients.get('fresh0'));
+ await w.join('fresh0',mock(),{name:'Ignored',cls:'elf'});
+ assert.equal(w.player('fresh0').adena,12345);assert.equal(w.player('fresh0').name,'Fresh0');
+ const reopened=await new OnlineWorld(store).start();await reopened.join('fresh0',mock());
+ assert.equal(reopened.player('fresh0').adena,12345);
 });
