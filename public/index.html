@@ -16,7 +16,7 @@
   <script src="/real_assets.js?v=8"></script>
   <script src="/darkelf-override.js?v=2"></script>
   <script src="/maps/maps_meta.js?v=2"></script>
-  <script src="/classic-navigation.js?v=1"></script>
+  <script src="/classic-navigation.js?v=2"></script>
   <script src="/dungeon-rules.js?v=2"></script>
   <script src="/dungeon-data.js"></script>
   <style>
@@ -2562,12 +2562,9 @@
           torches.push([19, 10], [12, 16], [26, 16], [19, 21], [19, 30]);
         }
 
-        // Guarantee the map spawn apron is walkable.
-        const clears = [map.spawn];
-        for (const [cx, cy] of clears) {
-          setRect(Math.floor(cx) - 2, Math.floor(cy) - 2, Math.floor(cx) + 2, Math.floor(cy) + 2, 0);
-        }
       }
+      // Procedural fallback also respects the visible building footprints.
+      for (const b of (map?.buildings || [])) setRect(Math.floor(b.x), Math.floor(b.y), Math.ceil(b.x+b.w)-1, Math.ceil(b.y+b.h)-1, 1);
       _gridCache[mapId] = { walls, torches };
       return _gridCache[mapId];
     }
@@ -2590,55 +2587,64 @@
       }
     };
 
-    function isWallAt(mapId, wx, wy) {
+    // Use the unmodified atlas collision mask: no exceptions around spawns or NPCs.
+    const collisionRegions = new Map(), movementPlans = new WeakMap();
+    function rawWallAt(mapId, wx, wy) {
       const tx = Math.floor(wx), ty = Math.floor(wy);
-      if (tx < 2 || ty < 2 || tx >= MAP_W - 2 || ty >= MAP_H - 2) return true;
-      const rm = getRealMapMeta(mapId);
-      if (rm?.walls) {
-        // Keep guaranteed walkable clearance around spawn and NPCs so nobody gets snagged
-        const m = MAPS[mapId];
-        if (m) {
-          if (Math.hypot(wx - m.spawn[0], wy - m.spawn[1]) < 1.8) return false;
-          for (const n of (m.npcs || [])) if (Math.hypot(wx - n.x, wy - n.y) < 1.6) return false;
-
-        }
-        return rm.walls[ty]?.[tx] === '1';
-      }
-      const g = getMapGrid(mapId);
-      return g.walls[ty]?.[tx] === 1;
+      if (!Number.isFinite(tx)||!Number.isFinite(ty)||tx<2||ty<2||tx>=MAP_W-2||ty>=MAP_H-2) return true;
+      const rm=getRealMapMeta(mapId);
+      return rm?.walls ? rm.walls[ty]?.[tx]!=='0' : getMapGrid(mapId).walls[ty]?.[tx]!==0;
     }
-
+    const tileBlocked = mapId => (x,y)=>rawWallAt(mapId,x,y);
+    function collisionRegion(mapId) {
+      if(!collisionRegions.has(mapId))collisionRegions.set(mapId,ClassicNavigation.region({size:MAP_W,blocked:tileBlocked(mapId)}));
+      return collisionRegions.get(mapId);
+    }
+    function isWallAt(mapId, wx, wy) {return !ClassicNavigation.clearPoint(tileBlocked(mapId),wx,wy);}
+    // Place entry points and NPCs on existing walkable floor instead of punching holes through terrain.
+    for(const [id,map] of Object.entries(MAPS)){
+      const region=collisionRegion(id);
+      const spawn=region.nearest(...map.spawn);
+      if(spawn)map.spawn=spawn;
+      for(const npc of (map.npcs||[])){const pos=region.nearest(npc.x,npc.y);if(pos)[npc.x,npc.y]=pos;}
+    }
     function findWalkable(mapId, box = null, avoid = null) {
-      const [x1, y1, x2, y2] = box || [4, 4, MAP_W - 5, MAP_H - 5];
-      for (let i = 0; i < 60; i++) {
-        const x = x1 + Math.random() * (x2 - x1);
-        const y = y1 + Math.random() * (y2 - y1);
-        if (isWallAt(mapId, x, y)) continue;
-        if (avoid && Math.hypot(x - avoid.x, y - avoid.y) < 4.5) continue;
-        return [x, y];
+      const [x1,y1,x2,y2]=box||[4,4,MAP_W-5,MAP_H-5], region=collisionRegion(mapId);
+      for(let i=0;i<80;i++){
+        const x=x1+Math.random()*(x2-x1),y=y1+Math.random()*(y2-y1);
+        if(region.contains(x,y)&&(!avoid||Math.hypot(x-avoid.x,y-avoid.y)>=4.5))return [x,y];
       }
-      const m = MAPS[mapId];
-      return m ? [m.spawn[0], m.spawn[1]] : [19, 20];
+      const candidates=region.cells.filter(([x,y])=>x>=x1&&x<=x2&&y>=y1&&y<=y2&&(!avoid||Math.hypot(x-avoid.x,y-avoid.y)>=4.5));
+      return candidates[Math.floor(Math.random()*candidates.length)]||region.nearest((x1+x2)/2,(y1+y2)/2)||MAPS[mapId].spawn;
     }
-
-    function moveWithWalls(mapId, ent, nx, ny) {
-      nx = Math.max(2.3, Math.min(MAP_W - 2.3, nx));
-      ny = Math.max(2.3, Math.min(MAP_H - 2.3, ny));
-      if (!isWallAt(mapId, nx, ny)) { ent.x = nx; ent.y = ny; return true; }
-      if (!isWallAt(mapId, nx, ent.y)) { ent.x = nx; return true; }
-      if (!isWallAt(mapId, ent.x, ny)) { ent.y = ny; return true; }
-      return false;
+    function moveWithWalls(mapId,ent,nx,ny,slide=true){
+      const ox=ent.x,oy=ent.y;
+      [ent.x,ent.y]=ClassicNavigation.sweep(tileBlocked(mapId),ox,oy,nx,ny,{slide});
+      return Math.hypot(ent.x-ox,ent.y-oy)>.0001;
     }
-
-    function hasLineOfSight(mapId, x1, y1, x2, y2) {
-      const dist = Math.hypot(x2 - x1, y2 - y1);
-      if (dist < 0.7) return true;
-      const steps = Math.max(2, Math.ceil(dist * 3.5));
-      for (let i = 1; i < steps; i++) {
-        const t = i / steps;
-        if (isWallAt(mapId, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t)) return false;
+    function hasLineOfSight(mapId,x1,y1,x2,y2){
+      return ClassicNavigation.sight(tileBlocked(mapId),x1,y1,x2,y2);
+    }
+    function followPath(mapId,ent,tx,ty,speed,dt){
+      const blocked=tileBlocked(mapId),ox=ent.x,oy=ent.y;
+      if(blocked(tx,ty)||!collisionRegion(mapId).contains(Math.floor(tx)+.5,Math.floor(ty)+.5))return false;
+      const dest=ClassicNavigation.clearPoint(blocked,tx,ty)?[tx,ty]:[Math.floor(tx)+.5,Math.floor(ty)+.5];
+      const key=mapId+':'+Math.round(dest[0]*4)+':'+Math.round(dest[1]*4);
+      let plan=movementPlans.get(ent), time=performance.now();
+      if(ClassicNavigation.clearSegment(blocked,ox,oy,...dest)){
+        plan={key,path:[dest],at:time};movementPlans.set(ent,plan);
+      }else if(!plan||plan.key!==key||(!plan.path.length&&time-plan.at>400)||
+          (plan.path.length&&!ClassicNavigation.clearSegment(blocked,ox,oy,...plan.path[0]))){
+        plan={key,path:ClassicNavigation.route({x:ox,y:oy,tx:dest[0],ty:dest[1],size:MAP_W,blocked}),at:time};movementPlans.set(ent,plan);
       }
-      return true;
+      while(plan.path.length&&Math.hypot(plan.path[0][0]-ent.x,plan.path[0][1]-ent.y)<.015)plan.path.shift();
+      if(ent===state.player)walkRoute=plan.path;
+      if(!plan.path.length)return false;
+      const [x,y]=plan.path[0],dx=x-ox,dy=y-oy,dist=Math.hypot(dx,dy),step=Math.min(dist,speed*dt);
+      if(!dist)return false;
+      const moved=moveWithWalls(mapId,ent,ox+dx*step/dist,oy+dy*step/dist,false);
+      if(moved){ent.dir8=vecToDir8(ent.x-ox,ent.y-oy);return true;}
+      movementPlans.delete(ent);return false;
     }
 
     function enterMap(mapId, sx, sy, reason='restore') {
@@ -2656,7 +2662,7 @@
       spawnT=0;
       sfx.setBgm(mapId);
       let px = sx ?? m.spawn[0], py = sy ?? m.spawn[1];
-      if (isWallAt(mapId, px, py)) [px, py] = m.spawn;
+      [px,py]=collisionRegion(mapId).nearest(px,py)||m.spawn;
       state.player.x = px; state.player.y = py;
       state.player.tx = px; state.player.ty = py;
       if(m.floorRule) refillDungeon(m);
@@ -2697,7 +2703,7 @@
       let position;
       if(map.floorRule){
         const used=new Set(mobs.map(m=>Math.floor(m.x)+':'+Math.floor(m.y)));
-        const valid=(x,y)=>!isWallAt(map.id,x,y)&&Math.hypot(x-state.player.x,y-state.player.y)>=4.5&&!used.has(Math.floor(x)+':'+Math.floor(y));
+        const valid=(x,y)=>collisionRegion(map.id).contains(x,y)&&Math.hypot(x-state.player.x,y-state.player.y)>=4.5&&!used.has(Math.floor(x)+':'+Math.floor(y));
         const available=[];
         for(let y=3;y<MAP_H-3;y++)for(let x=3;x<MAP_W-3;x++)if(valid(x+.5,y+.5))available.push([x+.5,y+.5]);
         if(!available.length)return false;
@@ -2710,7 +2716,7 @@
       const previousBoss=isBoss&&map.floorRule&&snapshot?.monsterId===tpl.monsterId&&Number.isFinite(snapshot.hp)&&snapshot.hp>0&&snapshot;
       if(previousBoss){
         mob.hp=Math.max(1,Math.min(mob.maxHp,Number(previousBoss.hp)+Math.max(0,Date.now()-Number(previousBoss.at||0))*mob.hp_regen_per_sec/1000));
-        if(Number.isFinite(previousBoss.x)&&Number.isFinite(previousBoss.y)&&!isWallAt(map.id,previousBoss.x,previousBoss.y)&&!mobs.some(m=>Math.floor(m.x)===Math.floor(previousBoss.x)&&Math.floor(m.y)===Math.floor(previousBoss.y))){
+        if(Number.isFinite(previousBoss.x)&&Number.isFinite(previousBoss.y)&&collisionRegion(map.id).contains(previousBoss.x,previousBoss.y)&&!mobs.some(m=>Math.floor(m.x)===Math.floor(previousBoss.x)&&Math.floor(m.y)===Math.floor(previousBoss.y))){
           mob.x=mob.homeX=previousBoss.x;mob.y=mob.homeY=previousBoss.y;
         }
       }
@@ -2730,7 +2736,7 @@
         const list = mapId === 'ti_village'
           ? [{ n: '9일본도급처', c: 'prince', x: 17, y: 22, s: '9일본도 45만 팝니다 귓요!' }, { n: '축데이매입', c: 'elf', x: 22, y: 22, s: '축데이 3.8만 최고가 매입!' }, { n: '콘18기사', c: 'knight', x: 28, y: 20, h: true, s: '주사위 콘18 띄웠다 ㅋㅋ' }]
           : [{ n: '본던파티구함', c: 'wizard', x: 18, y: 21, s: '본던 7층 턴/힐 법사 파티구함' }, { n: '데이장사', c: 'prince', x: 23, y: 21, s: '데이·젤 대량 매입합니다' }];
-        list.forEach(m => aiPlayers.push({ id: uid(), name: m.n, cls: m.c, isAi: true, chaotic: false, hunter: !!m.h, lv: 35, hp: 900, maxHp: 900, atk: 24, x: m.x, y: m.y, dir8: 4, walkPhase: 0, atkCd: 0, speech: m.s, speechTimer: 3 + Math.random() * 6 }));
+        list.forEach(m => {const [x,y]=collisionRegion(mapId).nearest(m.x,m.y)||MAPS[mapId].spawn;aiPlayers.push({ id: uid(), name: m.n, cls: m.c, isAi: true, chaotic: false, hunter: !!m.h, lv: 35, hp: 900, maxHp: 900, atk: 24, x, y, dir8: 4, walkPhase: 0, atkCd: 0, speech: m.s, speechTimer: 3 + Math.random() * 6 });});
       } else {
         const hs = [{ n: '붉은기사단', c: 'knight', s: '여기 몹 젠 좋네요~' }, { n: '요정공주', c: 'elf', s: '축젤 하나만 나와라!!' }, { n: '턴법사', c: 'wizard', s: '턴 언데드 꿀잼 ㅋㅋ' }];
         for (let i = 0; i < 2; i++) {
@@ -2741,8 +2747,9 @@
       }
     }
 
-    function dealDamage(ent, mult = 1.0, label = null) {
+    function dealDamage(ent, mult = 1.0, label = null, origin = state.player) {
       const p = state.player, d = getDerived();
+      if(!hasLineOfSight(state.mapId,origin.x,origin.y,ent.x,ent.y))return;
       if (d.wt.pct >= 82) { chat('무게 82% 초과! 공격할 수 없습니다. 창고에 짐을 맡기세요.', 'text-red-400'); return; }
       // Authentic 1.63 Small vs Large Monster Weapon Damage!
       const baseRoll = ent.size === 'large' ? d.lBase : d.sBase;
@@ -2834,7 +2841,7 @@
 
     function pickupDrop(dr) {
       const i = drops.indexOf(dr); if (i < 0) return;
-      if (archival() && Math.hypot(dr.x-state.player.x,dr.y-state.player.y)>1.8) return;
+      if ((archival() && Math.hypot(dr.x-state.player.x,dr.y-state.player.y)>1.8)||!hasLineOfSight(state.mapId,state.player.x,state.player.y,dr.x,dr.y)) return;
       drops.splice(i, 1);
       if (dr.kind === 'adena') { state.player.adena += dr.amount; sfx.coin(); spawnFloat(dr.x, dr.y - 0.3, `+${dr.amount.toLocaleString()}A`, '#facc15'); }
       else {
@@ -2848,7 +2855,7 @@
     }
     function pickupNearest() {
       const p = state.player;
-      const near = drops.filter(dr=>Math.hypot(dr.x-p.x,dr.y-p.y)<(archival()?1.8:3.2)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+      const near = drops.filter(dr=>Math.hypot(dr.x-p.x,dr.y-p.y)<(archival()?1.8:3.2)&&hasLineOfSight(state.mapId,p.x,p.y,dr.x,dr.y)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
       if (near) pickupDrop(near);
     }
 
@@ -2971,7 +2978,7 @@
             }
           } else if (!state.autoHunt) { p.tx = locked.x; p.ty = locked.y; }
         }
-        if (pendingInteraction && archival()) {
+        if (pendingInteraction) {
           const obj=pendingInteraction.obj, radius=pendingInteraction.kind==='drop'?1.65:2.0;
           if (pendingInteraction.kind==='drop' && !drops.includes(obj)) { clearIntent(); p.tx=p.x;p.ty=p.y; }
           else if (Math.hypot(obj.x-p.x,obj.y-p.y)<=radius && hasLineOfSight(state.mapId,p.x,p.y,obj.x,obj.y)) {
@@ -2980,24 +2987,8 @@
             if(state.mapId!==map.id)return;
           }
         }
-        let destX=p.tx,destY=p.ty;
-        if (archival() && Math.hypot(p.tx-p.x,p.ty-p.y)>.14) {
-          const k=state.mapId+':'+Math.floor(p.tx)+':'+Math.floor(p.ty);
-          if (k!==routeKey) {
-            routeKey=k;
-            walkRoute=ClassicNavigation.route({x:p.x,y:p.y,tx:p.tx,ty:p.ty,size:MAP_W,blocked:(x,y)=>isWallAt(state.mapId,x,y)});
-          }
-          while(walkRoute.length && Math.hypot(walkRoute[0][0]-p.x,walkRoute[0][1]-p.y)<.18) walkRoute.shift();
-          if(walkRoute.length) [destX,destY]=walkRoute[0];
-          else if(!hasLineOfSight(state.mapId,p.x,p.y,p.tx,p.ty)){destX=p.x;destY=p.y;}
-        }
-        const dx=destX-p.x,dy=destY-p.y,dist=Math.hypot(dx,dy);
-        if (dist > 0.14) {
-          const step = Math.min(dist, d.moveSpd * dt);
-          const ox = p.x, oy = p.y;
-          moveWithWalls(state.mapId, p, p.x + (dx / dist) * step, p.y + (dy / dist) * step);
-          if (Math.hypot(p.x - ox, p.y - oy) > 0.01) { p.dir8 = vecToDir8(dx, dy); moved = true; }
-          else { if(!archival()){ p.tx=p.x;p.ty=p.y; } else {routeKey='';} }
+        if(Math.hypot(p.tx-p.x,p.ty-p.y)>.025){
+          moved=followPath(state.mapId,p,p.tx,p.ty,d.moveSpd,dt);
         }
       }
       p.walking = moved;
@@ -3023,13 +3014,16 @@
         if (t) { pr.tx = t.x; pr.ty = t.y; }
         const dx = pr.tx - pr.x, dy = pr.ty - pr.y, dist = Math.hypot(dx, dy);
         if (dist > 0.05) pr.dir8 = vecToDir8(dx, dy);
-        if (isWallAt(state.mapId, pr.x, pr.y)) {
-          spawnParticles(pr.x, pr.y, '#94a3b8', 3);
-          projectiles.splice(i, 1);
-          continue;
+        // Check the swept projectile segment before movement or impact, including point-blank shots.
+        const step=Math.min(dist,pr.speed*dt),nx=dist>0?pr.x+dx*step/dist:pr.x,ny=dist>0?pr.y+dy*step/dist:pr.y;
+        if(!hasLineOfSight(state.mapId,pr.x,pr.y,nx,ny)){
+          spawnParticles(pr.x,pr.y,'#94a3b8',3);projectiles.splice(i,1);continue;
         }
-        if (dist < 0.45) { if (t) dealDamage(t, pr.mult, pr.label); projectiles.splice(i, 1); }
-        else { pr.x += (dx / dist) * pr.speed * dt; pr.y += (dy / dist) * pr.speed * dt; }
+        if(dist<=step+.001){
+          if(t&&hasLineOfSight(state.mapId,pr.x,pr.y,t.x,t.y))dealDamage(t,pr.mult,pr.label,pr);
+          projectiles.splice(i,1);
+        }else {pr.x=nx;pr.y=ny;}
+
       }
 
       // Respawns & AI
@@ -3052,11 +3046,11 @@
         if (dist < (m.isBoss ? 8 : m.is_aggressive?6:4.5) && hasLineOfSight(state.mapId, m.x, m.y, p.x, p.y)) m.aggro = true;
         if (dist > 10.5 && !m.isBoss) m.aggro = false;
         if (m.aggro) {
-          if (dist > (m.attack_type==='ranged'?5:1.3)) {
-            const spd = m.isBoss ? 2.15 : 1.75;
-            const vx = ((p.x - m.x) / dist) * spd, vy = ((p.y - m.y) / dist) * spd;
-            moveWithWalls(state.mapId, m, m.x + vx * dt, m.y + vy * dt); m.dir8 = vecToDir8(vx, vy); m.walkPhase = (m.walkPhase + dt * 7) % 4;
+          if (dist > (m.attack_type==='ranged'?5:1.3)||!hasLineOfSight(state.mapId,m.x,m.y,p.x,p.y)) {
+            const moving=followPath(state.mapId,m,p.x,p.y,m.isBoss?2.15:1.75,dt);
+            m.walkPhase=moving?(m.walkPhase+dt*7)%4:0;
           } else if (m.atkCd <= 0 && hasLineOfSight(state.mapId, m.x, m.y, p.x, p.y)) {
+            m.walkPhase=0;
             m.atkCd = m.isBoss ? 1.05 : 1.3;
             m.dir8 = vecToDir8(p.x - m.x, p.y - m.y);
             startSwing(m, 0.48);
@@ -3072,7 +3066,7 @@
         } else {
           if (Math.random() < 0.008) { const [hx, hy] = findWalkable(state.mapId, [Math.max(4, m.x - 3), Math.max(4, m.y - 3), Math.min(MAP_W - 4, m.x + 3), Math.min(MAP_H - 4, m.y + 3)]); m.homeX = hx; m.homeY = hy; }
           const dx = m.homeX - m.x, dy = m.homeY - m.y, hd = Math.hypot(dx, dy);
-          if (hd > 0.2) { moveWithWalls(state.mapId, m, m.x + (dx / hd) * 0.8 * dt, m.y + (dy / hd) * 0.8 * dt); m.dir8 = vecToDir8(dx, dy); m.walkPhase = (m.walkPhase + dt * 5) % 4; } else m.walkPhase = 0;
+          if (hd > 0.2 && followPath(state.mapId,m,m.homeX,m.homeY,.8,dt))m.walkPhase=(m.walkPhase+dt*5)%4;else m.walkPhase=0;
         }
       }
 
@@ -3084,13 +3078,13 @@
         if (a.speechTimer > 0) a.speechTimer = Math.max(0, a.speechTimer - dt); else if (Math.random() < 0.004) a.speechTimer = 4.5;
         if (a.chaotic) {
           const dist = Math.hypot(p.x - a.x, p.y - a.y);
-          if (dist > 1.5) { const vx = ((p.x - a.x) / dist) * 2.4, vy = ((p.y - a.y) / dist) * 2.4; moveWithWalls(state.mapId, a, a.x + vx * dt, a.y + vy * dt); a.dir8 = vecToDir8(vx, vy); a.walkPhase = (a.walkPhase + dt * 8) % 4; }
+          if (dist > 1.5||!hasLineOfSight(state.mapId,a.x,a.y,p.x,p.y)) {a.walkPhase=followPath(state.mapId,a,p.x,p.y,2.4,dt)?(a.walkPhase+dt*8)%4:0;}
           else if (a.atkCd <= 0) { a.atkCd = 0.95; startSwing(a, 0.45); hitPlayer(a.atk); }
         } else if (a.hunter && mobs.length) {
           const near = mobs.reduce((x, y) => Math.hypot(x.x - a.x, x.y - a.y) < Math.hypot(y.x - a.x, y.y - a.y) ? x : y);
           const dist = Math.hypot(near.x - a.x, near.y - a.y);
           const aRange = a.cls === 'elf' ? 4.8 : 1.8;
-          if (dist > aRange) { const vx = ((near.x - a.x) / dist) * 2.1, vy = ((near.y - a.y) / dist) * 2.1; moveWithWalls(state.mapId, a, a.x + vx * dt, a.y + vy * dt); a.dir8 = vecToDir8(vx, vy); a.walkPhase = (a.walkPhase + dt * 7) % 4; }
+          if (dist > aRange||!hasLineOfSight(state.mapId,a.x,a.y,near.x,near.y)) {a.walkPhase=followPath(state.mapId,a,near.x,near.y,2.1,dt)?(a.walkPhase+dt*7)%4:0;}
           else if (a.atkCd <= 0) {
             a.atkCd = 1.1; a.dir8 = vecToDir8(near.x - a.x, near.y - a.y); startSwing(a, 0.48);
             if (a.cls !== 'elf') Real.spawnSlash(near.x, near.y, a.dir8, '#cbd5e1', 0.2);
@@ -4194,7 +4188,7 @@
 
     function interactNpc(n) {
       const p = state.player;
-      if (archival() && (Math.hypot(n.x-p.x,n.y-p.y)>2.2 || !hasLineOfSight(state.mapId,p.x,p.y,n.x,n.y))) {
+      if (Math.hypot(n.x-p.x,n.y-p.y)>2.2 || !hasLineOfSight(state.mapId,p.x,p.y,n.x,n.y)) {
         targetId=null;pendingInteraction={kind:'npc',obj:n};p.tx=n.x;p.ty=n.y;pointerDown=false;routeKey='';return;
       }
       if (n.role === 'shop') openWin('win-shop');

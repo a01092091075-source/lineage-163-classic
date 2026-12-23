@@ -26,18 +26,28 @@ const now=()=>Date.now();
 const uid=()=>randomUUID();
 const ensure=(ok,msg)=>{if(!ok)throw Error(msg);};
 const publicEntity=(e,t=now())=>({id:e.id,name:e.name,x:e.x,y:e.y,hp:Math.ceil(e.hp),maxHp:e.maxHp,dir:e.dir??4,moving:!!e.moving,attackProgress:e.lastAttack&&t-e.lastAttack>=0&&t-e.lastAttack<=450?(t-e.lastAttack)/450:null,cls:e.cls,morphId:e.buffs?.morph>t?e.morphId:undefined,monsterId:e.monsterId,isBoss:!!e.isBoss,sprite:e.sprite,level:e.lv});
-export function blocked(map,x,y){
+const nav=globalThis.ClassicNavigation,regions=new Map();
+export function rawBlocked(map,x,y){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<2||y<2||x>=38||y>=38)return true;
- const def=MAPS[map],mask=maps[alias[map]||map]?.walls;
- if(!def||!mask)return true;
- if(Math.hypot(x-def.spawn[0],y-def.spawn[1])<1.3)return false;
- if(def.npcs?.some(n=>Math.hypot(x-n.x,y-n.y)<1.1))return false;
- return mask[Math.floor(y)]?.[Math.floor(x)]!=='0';
+ const mask=maps[alias[map]||map]?.walls;
+ return !own(MAPS,map)||mask?.[Math.floor(y)]?.[Math.floor(x)]!=='0';
 }
-const los=(map,a,b)=>{let steps=Math.ceil(distance(a,b)*4);for(let i=1;i<steps;i++)if(blocked(map,a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps))return false;return true;};
+const tileBlocked=map=>(x,y)=>rawBlocked(map,x,y);
+export function blocked(map,x,y){return !nav.clearPoint(tileBlocked(map),x,y);}
+export function los(map,a,b){return nav.sight(tileBlocked(map),a.x,a.y,b.x,b.y);}
+export function regionFor(map){
+ if(!regions.has(map))regions.set(map,nav.region({size:40,blocked:tileBlocked(map)}));
+ return regions.get(map);
+}
+// Match the solo client: move invalid entry/NPC anchors onto existing connected floor.
+for(const [id,map] of Object.entries(MAPS)){
+ const region=regionFor(id),spawn=region.nearest(...map.spawn);
+ if(!spawn)throw Error('No walkable map: '+id);map.spawn=spawn;
+ for(const npc of (map.npcs||[])){const pos=region.nearest(npc.x,npc.y);if(pos)[npc.x,npc.y]=pos;}
+}
 class WorldError extends Error{}
 export class OnlineWorld {
- constructor(store,{clock=now,random=Math.random,maxPlayers=5}={}){this.store=store;this.clock=clock;this.random=random;this.maxPlayers=maxPlayers;this.clients=new Map();this.moves=new Map();this.trades=new Map();this.rooms=new Map();this.queue=Promise.resolve();this.failed=false;this.lastSave=clock();this.lastTick=clock();}
+ constructor(store,{clock=now,random=Math.random,maxPlayers=5}={}){this.store=store;this.clock=clock;this.random=random;this.maxPlayers=maxPlayers;this.clients=new Map();this.moves=new Map();this.trades=new Map();this.rooms=new Map();this.mobPlans=new WeakMap();this.queue=Promise.resolve();this.failed=false;this.lastSave=clock();this.lastTick=clock();}
  async start(){
   const saved=await this.store.load();
   this.state=saved||{version:1,players:{},dead:{},bosses:{},drops:{},zoneKills:{}};
@@ -70,7 +80,7 @@ export class OnlineWorld {
   }
   const old=this.clients.get(account);if(old&&old!==connection){this.cancelFor(account,'재접속');old.close?.();}
   this.clients.set(account,connection);
-  const p=this.player(account);if(!own(MAPS,p.map)||blocked(p.map,p.x,p.y)){p.map='ti_village';[p.x,p.y]=MAPS.ti_village.spawn;}
+  const p=this.player(account);if(!own(MAPS,p.map))p.map='ti_village';[p.x,p.y]=regionFor(p.map).nearest(p.x,p.y)||MAPS[p.map].spawn;
   this.separatePlayer(account);
   this.room(p.map);
   connection.send({type:'welcome',playerId:p.id,items:Object.fromEntries(Object.entries(ITEMS).map(([k,v])=>[k,{name:v.name,type:v.type,slot:v.slot,price:v.price,wt:v.wt,warpTo:v.warpTo,dropOnly:!!v.dropOnly,icon:v.icon,action:v.action,scrollType:v.scrollType,cursed:v.cursed,blessed:v.blessed}])),maps:Object.fromEntries(Object.entries(MAPS).map(([k,v])=>[k,{name:v.name,safe:v.safe,spawn:v.spawn,npcs:v.npcs||[],art:alias[k]||k}])),maxPlayers:this.maxPlayers});
@@ -82,17 +92,14 @@ export class OnlineWorld {
   if(!others.some(q=>distance(p,q)<.7))return;
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1],[2,0],[-2,0],[0,2],[0,-2]]){
    const x=p.x+dx,y=p.y+dy;
-   if(!blocked(p.map,x,y)&&!others.some(q=>distance(q,{x,y})<.7)){p.x=x;p.y=y;return;}
+   if(regionFor(p.map).contains(x,y)&&!others.some(q=>distance(q,{x,y})<.7)){p.x=x;p.y=y;return;}
   }
  }
  disconnect(account,conn){if(this.clients.get(account)!==conn)return;this.clients.delete(account);this.moves.delete(account);this.cancelFor(account,'상대방 연결 종료');}
  msg(account,message){this.clients.get(account)?.send({type:'notice',message});}
  floorMsg(map,message){for(const [a,c] of this.clients)if(this.player(a).map===map)c.send({type:'notice',message});}
  position(map,occupied=[],avoid=null){
-  const cells=[];
-  for(let y=3;y<37;y++)for(let x=3;x<37;x++){
-   const p={x:x+.5,y:y+.5};if(!blocked(map,p.x,p.y)&&(!avoid||distance(p,avoid)>3.5)&&!occupied.some(q=>Math.floor(q.x)===x&&Math.floor(q.y)===y))cells.push(p);
-  }
+  const region=regionFor(map),cells=region.cells.map(([x,y])=>({x,y})).filter(p=>(!avoid||distance(p,avoid)>3.5)&&!occupied.some(q=>Math.floor(q.x)===Math.floor(p.x)&&Math.floor(q.y)===Math.floor(p.y)));
   return cells[Math.floor(this.random()*cells.length)]||{x:MAPS[map].spawn[0],y:MAPS[map].spawn[1]};
  }
  room(id){if(!this.rooms.has(id)){this.rooms.set(id,{mobs:new Map()});this.refill(id);}return this.rooms.get(id);}
@@ -118,7 +125,7 @@ export class OnlineWorld {
    if(!snap||!(snap.deadline>t)){
     const b=create(m.boss,'boss',0,true);
     const wasAlive=!!snap?.alive;
-    if(wasAlive){b.hp=clamp(snap.hp+Math.max(0,t-snap.at)*(b.hp_regen_per_sec||0)/1000,1,b.maxHp);if(!blocked(id,snap.x,snap.y)){b.x=snap.x;b.y=snap.y;}}
+    if(wasAlive){b.hp=clamp(snap.hp+Math.max(0,t-snap.at)*(b.hp_regen_per_sec||0)/1000,1,b.maxHp);if(regionFor(id).contains(snap.x,snap.y)){b.x=snap.x;b.y=snap.y;}}
     this.state.bosses[id]={alive:true,hp:b.hp,x:b.x,y:b.y,at:t};
     if(!wasAlive)this.floorMsg(id,rule.broadcast_message);
    }
@@ -148,8 +155,8 @@ export class OnlineWorld {
   ensure(this.clients.has(a)&&m&&typeof m==='object'&&typeof m.type==='string','잘못된 요청');
   const p=this.player(a),r=this.room(p.map),t=this.clock();
   if(m.type==='move'){
-   ensure(Number.isFinite(m.x)&&Number.isFinite(m.y)&&!blocked(p.map,m.x,m.y),'이동할 수 없습니다.');
-   const route=globalThis.ClassicNavigation.route({x:p.x,y:p.y,tx:m.x,ty:m.y,size:40,blocked:(x,y)=>blocked(p.map,x,y)});
+   ensure(Number.isFinite(m.x)&&Number.isFinite(m.y)&&!rawBlocked(p.map,m.x,m.y)&&regionFor(p.map).contains(Math.floor(m.x)+.5,Math.floor(m.y)+.5),'이동할 수 없습니다.');
+   const route=nav.route({x:p.x,y:p.y,tx:m.x,ty:m.y,size:40,blocked:tileBlocked(p.map)});
    ensure(route.length||distance(p,{x:m.x,y:m.y})<.15,'이동 경로가 없습니다.');this.moves.set(a,route);return;
   }
   if(m.type==='stop'){this.moves.delete(a);p.moving=false;return;}
@@ -199,7 +206,7 @@ export class OnlineWorld {
   const active=this.tradeFor(a);
   if(active?.accepted && ['buy','sell','equip','unequip','pickup','use','enchant','attack','spell'].includes(m.type)){active.ready={};}
   if(m.type==='buy'||m.type==='sell'){
-   ensure(MAPS[p.map].safe&&MAPS[p.map].npcs.some(n=>n.role==='shop'&&distance(n,p)<4),'상점 NPC 근처에서 이용하세요.');
+   ensure(MAPS[p.map].safe&&MAPS[p.map].npcs.some(n=>n.role==='shop'&&distance(n,p)<4&&los(p.map,n,p)),'상점 NPC 근처에서 이용하세요.');
    ensure(typeof m.item==='string'&&itemSpec(m.item)&&int(m.qty,1,100),'아이템 또는 수량 오류');
    const i=itemSpec(m.item);ensure(Number.isFinite(i.price)&&i.price>=0,'거래 불가 아이템');
    if(m.type==='buy'){ensure(enchant(m.item)===0&&!i.dropOnly&&!i.mythic&&!i.ticket,'구매할 수 없는 아이템');this.canAdd(p,m.item,m.qty);this.remove(p,'adena',i.price*m.qty);this.add(p,m.item,m.qty);}
@@ -279,9 +286,19 @@ export class OnlineWorld {
   for(const a of this.clients.keys())this.player(a).moving=false;
   for(const [a,path] of this.moves){
    if(!this.clients.has(a)||!path.length){this.moves.delete(a);continue;}
-   const p=this.player(a),[x,y]=path[0],dist=Math.hypot(x-p.x,y-p.y),step=Math.min(dist,dt*(p.buffs.haste>t?4.5:3.1));
-   if(dist<.05){path.shift();continue;}const nx=p.x+(x-p.x)*step/dist,ny=p.y+(y-p.y)*step/dist;
-   if(!blocked(p.map,nx,ny)){p.dir=direction(nx-p.x,ny-p.y);p.x=nx;p.y=ny;p.moving=step>0;}else this.moves.delete(a);
+   const p=this.player(a);let remaining=dt*(p.buffs.haste>t?4.5:3.1);
+   // Spend any unused movement budget after a waypoint, avoiding a tick pause at corners.
+   while(path.length&&remaining>1e-6){
+    const [x,y]=path[0],ox=p.x,oy=p.y,dist=Math.hypot(x-ox,y-oy);
+    if(dist<.015){path.shift();continue;}
+    const step=Math.min(dist,remaining),nx=ox+(x-ox)*step/dist,ny=oy+(y-oy)*step/dist;
+    [p.x,p.y]=nav.sweep(tileBlocked(p.map),ox,oy,nx,ny);
+    const advanced=Math.hypot(p.x-ox,p.y-oy);
+    if(advanced>.0001){p.moving=true;p.dir=direction(p.x-ox,p.y-oy);}
+    remaining-=advanced;
+    if(advanced+1e-5<step){this.moves.delete(a);break;}
+    if(step>=dist-.001)path.shift();else break;
+   }
   }
   for(const tr of [...this.trades.values()])if(tr.expires<t||!this.nearby(tr.a,tr.b))this.cancelFor(tr.a,'시간 만료 또는 거리 초과');
   const activeMaps=new Set([...this.clients.keys()].map(a=>this.player(a).map));
@@ -290,10 +307,25 @@ export class OnlineWorld {
    for(const mob of room.mobs.values()){
     if(mob.passive)continue;
     if(mob.hp_regen_per_sec){mob.hp=Math.min(mob.maxHp,mob.hp+mob.hp_regen_per_sec*Math.max(0,t-mob.lastRegen)/1000);mob.lastRegen=t;}
-    const target=players.map(a=>({a,p:this.player(a)})).filter(x=>x.p.map===map&&distance(mob,x.p)<(mob.isBoss?8:4.5)&&los(map,mob,x.p)).sort((a,b)=>distance(mob,a.p)-distance(mob,b.p))[0];
-    if(!target)continue;const q=target.p,dist=distance(mob,q),range=mob.attack_type==='ranged'?5:1.3;
-    if(dist>range){const step=Math.min(dist,dt*1.7),nx=mob.x+(q.x-mob.x)*step/dist,ny=mob.y+(q.y-mob.y)*step/dist;if(!blocked(map,nx,ny)){mob.x=nx;mob.y=ny;}}
-    else if(t-mob.lastAtk>1300){mob.lastAtk=t;const magic=mob.magic_min_atk&&this.random()<.3;const min=magic?mob.magic_min_atk:mob.min_atk||mob.atk||1,max=magic?mob.magic_max_atk:mob.max_atk||mob.atk||1;
+     mob.moving=false;
+     const visible=players.map(a=>({a,p:this.player(a)})).filter(x=>distance(mob,x.p)<(mob.isBoss?8:4.5)&&los(map,mob,x.p)).sort((a,b)=>distance(mob,a.p)-distance(mob,b.p))[0];
+     if(visible)mob.aggroAccount=visible.a;
+     const remembered=players.includes(mob.aggroAccount)?{a:mob.aggroAccount,p:this.player(mob.aggroAccount)}:null;
+     const target=visible||(remembered&&distance(mob,remembered.p)<(mob.isBoss?14:10.5)?remembered:null);
+     if(!target){mob.aggroAccount=null;continue;}const q=target.p,dist=distance(mob,q),range=mob.attack_type==='ranged'?5:1.3;
+     if(dist>range||!los(map,mob,q)){
+      const blocked=tileBlocked(map),key=map+':'+Math.round(q.x*4)+':'+Math.round(q.y*4);let plan=this.mobPlans.get(mob);
+      if(nav.clearSegment(blocked,mob.x,mob.y,q.x,q.y)){plan={key,path:[[q.x,q.y]],at:t};this.mobPlans.set(mob,plan);}
+      else if(!plan||plan.key!==key||(!plan.path.length&&t-plan.at>500)||(plan.path.length&&!nav.clearSegment(blocked,mob.x,mob.y,...plan.path[0]))){
+       plan={key,path:nav.route({x:mob.x,y:mob.y,tx:q.x,ty:q.y,size:40,blocked}),at:t};this.mobPlans.set(mob,plan);
+      }
+      while(plan.path.length&&Math.hypot(plan.path[0][0]-mob.x,plan.path[0][1]-mob.y)<.015)plan.path.shift();
+      if(plan.path.length){
+       const [x,y]=plan.path[0],ox=mob.x,oy=mob.y,dx=x-ox,dy=y-oy,d=Math.hypot(dx,dy),step=Math.min(d,dt*1.7);
+       if(d){[mob.x,mob.y]=nav.sweep(blocked,ox,oy,ox+dx*step/d,oy+dy*step/d);mob.moving=Math.hypot(mob.x-ox,mob.y-oy)>.0001;if(mob.moving)mob.dir=direction(mob.x-ox,mob.y-oy);}
+      }
+     }
+     else if(t-mob.lastAtk>1300&&los(map,mob,q)){mob.lastAtk=t;mob.lastAttack=t;mob.dir=direction(q.x-mob.x,q.y-mob.y);const magic=mob.magic_min_atk&&this.random()<.3;const min=magic?mob.magic_min_atk:mob.min_atk||mob.atk||1,max=magic?mob.magic_max_atk:mob.max_atk||mob.atk||1;
      const def=Object.values(q.equip).reduce((n,k)=>n+(itemSpec(k)?.ac||0)+enchant(k),0);
      q.hp-=Math.max(1,globalThis.DungeonRules.attack(min,max,this.random)-Math.floor(def*.6));
      if(q.hp<=0){this.cancelFor(target.a,'사망');this.moves.delete(target.a);q.hp=q.maxHp;q.mp=q.maxMp;q.map=/^(gludio|desert|ant_|gludin)/.test(map)?'gludin':'ti_village';[q.x,q.y]=MAPS[q.map].spawn;this.separatePlayer(target.a);this.room(q.map);this.msg(target.a,'사망하여 마을에서 부활했습니다.');await this.commit();}
