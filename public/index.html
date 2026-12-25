@@ -715,18 +715,20 @@
   </div>
 
   <!-- PANDORA / GLUDIN SHOP -->
-  <div id="win-shop" class="l1-win l1-frame hidden" style="width:440px; max-width:95vw; left:180px; top:70px; z-index:54;">
+  <div id="win-shop" class="l1-win l1-frame hidden" style="width:480px; max-width:96vw; left:160px; top:66px; z-index:54;">
     <div class="l1-win-head" data-drag="win-shop">
-      <span>🏪 잡화 · 무기 상점 (판도라)</span>
+      <span>🏪 잡화 · 무기 · 방어구 상점 (판도라)</span>
       <button class="l1-btn px-1.5 py-0" data-close="win-shop">✕</button>
     </div>
     <div class="p-2.5 space-y-2 max-h-[64vh] overflow-y-auto scroll-thin">
       <div class="flex justify-between items-center gap-1 flex-wrap">
         <div class="flex gap-1 flex-wrap" id="shop-flt">
-          <button class="l1-btn l1-btn-gold px-2 py-0.5" data-sf="consumable">물약/랜턴</button>
-          <button class="l1-btn px-2 py-0.5" data-sf="scroll">주문서</button>
+          <button class="l1-btn l1-btn-gold px-2 py-0.5" data-sf="consumable">물약/잡화</button>
+          <button class="l1-btn px-2 py-0.5" data-sf="weapon">무기</button>
+          <button class="l1-btn px-2 py-0.5" data-sf="armor">방어구</button>
+          <button class="l1-btn px-2 py-0.5 text-sky-300" data-sf="warp">이동주문서</button>
+          <button class="l1-btn px-2 py-0.5" data-sf="scroll">강화/주문서</button>
           <button class="l1-btn px-2 py-0.5" data-sf="book">마법서</button>
-          <button class="l1-btn px-2 py-0.5" data-sf="equip">장비</button>
           <button class="l1-btn px-2 py-0.5 text-emerald-300" data-sf="sell">💰 판매</button>
         </div>
         <span id="shop-gold" class="font-mono text-amber-400 font-bold shrink-0">0 A</span>
@@ -1312,7 +1314,7 @@
     function iconHtml(id, size = 22, fallback = '📦', extraCls = '') {
       const data = Real.data?.icons;
       if (!data) return `<span>${fallback}</span>`;
-      const tid = data.map[id];
+      const tid = data.map[id] ?? (ITEMS[id]?.warpTo ? 464 : undefined);
       const rc = tid !== undefined ? data.coords[tid] : null;
       if (!rc) return `<span>${fallback}</span>`;
       const [cx, cy, cw, ch] = rc;
@@ -1550,7 +1552,11 @@
       scr_bzel:   { id: 'scr_bzel', name: '축복받은 갑옷 마법 주문서', type: 'scroll', scrollType: 'bzel', blessed: true, wt: 0.1, price: 26000, icon: '🌟', desc: '방어구 +1~+3 랜덤 강화' },
       scr_czel:   { id: 'scr_czel', name: '저주받은 갑옷 마법 주문서', type: 'scroll', scrollType: 'czel', cursed: true, wt: 0.1, price: 7000, icon: '🩸', desc: '방어구 강화 -1' },
 
-      // Dungeon Floor Teleport Scrolls (sold at village shops)
+      // Hunting Ground & Dungeon Floor Teleport Scrolls (sold at village shops)
+      scr_tf:     { id: 'scr_tf', name: '말섬 필드 이동 주문서', type: 'scroll', warpTo: 'ti_field', wt: 0.1, price: 300, icon: '🌀', desc: '말하는 섬 필드 즉시 이동' },
+      scr_gf:     { id: 'scr_gf', name: '글루디오 필드 이동 주문서', type: 'scroll', warpTo: 'gludio_field', wt: 0.1, price: 400, icon: '🌀', desc: '글루디오 필드 즉시 이동' },
+      scr_ds:     { id: 'scr_ds', name: '윈다우드 사막 이동 주문서', type: 'scroll', warpTo: 'desert', wt: 0.1, price: 500, icon: '🌀', desc: '윈다우드 사막 즉시 이동' },
+      scr_tu:     { id: 'scr_tu', name: '해저터널 이동 주문서', type: 'scroll', warpTo: 'tunnel', wt: 0.1, price: 1000, icon: '🌀', desc: '해저터널 즉시 이동' },
       scr_td1:    { id: 'scr_td1', name: '말던 1층 이동 주문서', type: 'scroll', warpTo: 'ti_d1', wt: 0.1, price: 500, icon: '🌀', desc: '말하는 섬 던전 1층으로 즉시 이동' },
       scr_td2:    { id: 'scr_td2', name: '말던 2층 이동 주문서', type: 'scroll', warpTo: 'ti_d2', wt: 0.1, price: 800, icon: '🌀', desc: '말하는 섬 던전 2층(바포방) 즉시 이동' },
       scr_ad1:    { id: 'scr_ad1', name: '사던 1층 이동 주문서', type: 'scroll', warpTo: 'ant_d1', wt: 0.1, price: 600, icon: '🌀', desc: '사던 1층 즉시 이동' },
@@ -3935,7 +3941,8 @@
             list.appendChild(row);return;
           }
           const b1 = document.createElement('button'); b1.className = 'l1-btn l1-btn-gold px-1.5 py-0.5'; b1.textContent = '착용'; b1.onclick = () => { hideTip(); equipFromBag(inst.uid); }; act.appendChild(b1);
-
+        } else if (tpl.warpTo) {
+          const b = document.createElement('button'); b.className = 'l1-btn l1-btn-blue px-1.5 py-0.5'; b.textContent = '이동'; b.onclick = () => { hideTip(); if (useItem(inst.itemId)) document.getElementById('win-inv')?.classList.add('hidden'); }; act.appendChild(b);
         } else {
           const b = document.createElement('button'); b.className = 'l1-btn l1-btn-gold px-1.5 py-0.5'; b.textContent = tpl.type === 'book' ? '습득' : '사용'; b.onclick = () => { hideTip(); useItem(inst.itemId); }; if(tpl.scrollType)row.ondblclick=()=>{hideTip();useItem(inst.itemId);}; act.appendChild(b);
         }
@@ -4005,7 +4012,7 @@
         const active = x.dataset.sf === sf;
         x.className = active
           ? 'l1-btn l1-btn-gold px-2 py-0.5'
-          : (x.dataset.sf === 'sell' ? 'l1-btn px-2 py-0.5 text-emerald-300' : 'l1-btn px-2 py-0.5');
+          : (x.dataset.sf === 'sell' ? 'l1-btn px-2 py-0.5 text-emerald-300' : (x.dataset.sf === 'warp' ? 'l1-btn px-2 py-0.5 text-sky-300' : 'l1-btn px-2 py-0.5'));
       });
     }
 
@@ -4085,7 +4092,23 @@
         return;
       }
 
-      Object.values(ITEMS).filter(tpl => !tpl.dropOnly && !tpl.ticket && (shopFilter === 'equip' ? (tpl.type === 'equip' && !tpl.mythic) : (shopFilter === 'book' ? (tpl.type === 'book' && !tpl.mythic) : tpl.type === shopFilter))).forEach(tpl => {
+      if (shopFilter === 'warp') {
+        const tip = document.createElement('div');
+        tip.className = 'px-2 py-1 bg-[#131d26] border border-[#2d4860] text-[11px] text-sky-200';
+        tip.textContent = '주문서를 구매한 뒤 가방(I)을 열어 [이동] 버튼을 누르면 해당 사냥터로 즉시 이동합니다.';
+        box.appendChild(tip);
+      }
+      const matchShop = (tpl) => {
+        if (tpl.dropOnly || tpl.ticket) return false;
+        if (shopFilter === 'weapon') return tpl.type === 'equip' && tpl.slot === 'weapon' && !tpl.mythic;
+        if (shopFilter === 'armor') return tpl.type === 'equip' && tpl.slot !== 'weapon' && !tpl.mythic;
+        if (shopFilter === 'warp') return tpl.type === 'scroll' && !!tpl.warpTo;
+        if (shopFilter === 'scroll') return tpl.type === 'scroll' && !tpl.warpTo;
+        if (shopFilter === 'book') return tpl.type === 'book' && !tpl.mythic;
+        if (shopFilter === 'equip') return tpl.type === 'equip' && !tpl.mythic;
+        return tpl.type === shopFilter;
+      };
+      Object.values(ITEMS).filter(matchShop).forEach(tpl => {
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-2 px-2 py-1.5 bg-[#181410] border border-[#3a2f22]';
         row.innerHTML = `<div class="flex items-center gap-2 min-w-0">${tplIconHtml(tpl, 24)}<div class="min-w-0"><div class="font-semibold truncate ${tpl.blessed ? 'text-amber-300' : (tpl.cursed ? 'text-red-400' : '')}">${tpl.name}</div><div class="text-stone-400 truncate">${tpl.note || tpl.desc || (tpl.slot === 'weapon' ? `소 ${tpl.sDmg} / 대 ${tpl.lDmg}` : `AC -${tpl.ac}`)}</div></div></div><div class="flex gap-1 shrink-0"><button class="b1 l1-btn l1-btn-gold font-mono" ${state.player.adena < tpl.price ? 'disabled' : ''}>${tpl.price.toLocaleString()}A</button>${tpl.type !== 'equip' && tpl.type !== 'book' ? `<button class="b10 l1-btn font-mono" ${state.player.adena < tpl.price * 10 ? 'disabled' : ''}>x10</button>` : ''}</div>`;
